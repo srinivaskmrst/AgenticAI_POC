@@ -1,7 +1,3 @@
-groq>=1.7
-langgraph>=1.2
-pydantic>=2
+groq
+langgraph
 python-dotenv
-rich
-streamlit>=1.50
-pandas

@@ -1,65 +1,37 @@
-"""Tools = what the agents can call.
+"""TOOLS: plain Python functions that agents call to get facts.
 
-The data comes from a DATA SOURCE chosen in .env:
-    DATA_SOURCE=static  -> static_source.py (sample JSON files, default)
-    DATA_SOURCE=live    -> live_source.py   (your real APIs)
-
-The tools add the logic that is the same for both sources (time filters, cancelled flights, maths),
-so a live API only has to return raw data.
+Tools never decide anything; they just return data or do maths.
+Today they use sample data below. Later, replace the inside of each function with a real API call
+(airline API, hotel API, ...). The agents won't need to change.
 """
 
-import os
-from datetime import date, timedelta
+FLIGHTS = [
+    {"flight_no": "6E 2131", "from": "Bengaluru", "to": "Delhi",     "time": "07:00", "price": 5900},
+    {"flight_no": "AI 503",  "from": "Bengaluru", "to": "Delhi",     "time": "08:45", "price": 7800},
+    {"flight_no": "6E 2178", "from": "Delhi",     "to": "Bengaluru", "time": "19:00", "price": 5600},
+    {"flight_no": "AI 504",  "from": "Delhi",     "to": "Bengaluru", "time": "15:30", "price": 6800},
+]
 
-from dotenv import load_dotenv
+HOTELS = [
+    {"name": "The Connaught Grand",  "city": "Delhi", "rating": 4.6, "km_from_office": 0.2, "price_per_night": 10500},
+    {"name": "CP Business Inn",      "city": "Delhi", "rating": 4.1, "km_from_office": 0.8, "price_per_night": 6200},
+    {"name": "Karol Bagh Residency", "city": "Delhi", "rating": 3.8, "km_from_office": 5.0, "price_per_night": 3500},
+]
 
-from travel_planner import live_source, static_source
-
-load_dotenv()
-DATA_SOURCE = os.getenv("DATA_SOURCE", "static").lower()
-source = live_source if DATA_SOURCE == "live" else static_source
-
-
-def trip_dates(start_date: str, days: int) -> tuple[str, str]:
-    """First and last day of the trip, as YYYY-MM-DD."""
-    end = date.fromisoformat(start_date) + timedelta(days=days - 1)
-    return start_date, end.isoformat()
+FOOD_AND_TAXI_PER_DAY = 2000
 
 
-# ---------------------------------------------------------------- tools used by the agents
-def get_traveller() -> dict:
-    """Traveller profile and travel policy (used by the Planner and Budget agent)."""
-    return source.get_traveller()
+def search_flights(from_city: str, to_city: str) -> list:
+    """Return the flights between two cities."""
+    return [f for f in FLIGHTS if f["from"] == from_city and f["to"] == to_city]
 
 
-def get_meetings(city: str, start_date: str, days: int) -> list[dict]:
-    """Calendar: the traveller's meetings in that city, per trip day."""
-    return sorted(source.get_meetings(city, start_date, days), key=lambda m: (m["day"], m["start"]))
+def search_hotels(city: str) -> list:
+    """Return the hotels in a city."""
+    return [h for h in HOTELS if h["city"] == city]
 
 
-def search_flights(origin: str, destination: str, date: str, arrive_before: str | None = None,
-                   depart_after: str | None = None, exclude: list[str] | None = None) -> list[dict]:
-    """Flights on the route and date, filtered by time. Cancelled flights are left out."""
-    results = []
-    for f in source.get_flights(origin, destination, date):
-        if f["flight_no"] in (exclude or []):
-            continue
-        if arrive_before and f["arrives"] > arrive_before:
-            continue
-        if depart_after and f["departs"] < depart_after:
-            continue
-        results.append(f)
-    return sorted(results, key=lambda f: f["price"])
-
-
-def search_hotels(city: str, check_in: str, check_out: str) -> list[dict]:
-    """Hotels available in the city for those nights."""
-    return sorted(source.get_hotels(city, check_in, check_out), key=lambda h: h["km_from_meetings"])
-
-
-def budget_breakdown(flight_cost: int, hotel_per_night: int, nights: int, days: int) -> dict:
-    """Calculator: exact trip cost (the LLM never does the maths)."""
-    hotel_cost = hotel_per_night * nights
-    allowance = get_traveller()["daily_allowance_inr"] * days
-    return {"flights": flight_cost, "hotel": hotel_cost, "food_and_taxis": allowance,
-            "total": flight_cost + hotel_cost + allowance}
+def calculate_trip_cost(flight_price: int, hotel_price_per_night: int, days: int) -> int:
+    """Total cost of the trip. Maths is done in code, never by the LLM."""
+    nights = days - 1
+    return flight_price + hotel_price_per_night * nights + FOOD_AND_TAXI_PER_DAY * days

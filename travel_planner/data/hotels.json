@@ -1,5 +1,0 @@
-[
-  {"name": "The Connaught Grand",  "city": "Delhi", "area": "Connaught Place", "km_from_meetings": 0.2, "rating": 4.6, "price_per_night": 10500},
-  {"name": "CP Business Inn",      "city": "Delhi", "area": "Connaught Place", "km_from_meetings": 0.8, "rating": 4.1, "price_per_night": 6200},
-  {"name": "Karol Bagh Residency", "city": "Delhi", "area": "Karol Bagh",      "km_from_meetings": 5.0, "rating": 3.8, "price_per_night": 3500}
-]

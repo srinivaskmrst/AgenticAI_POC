@@ -1,117 +1,92 @@
-# Agentic AI: Travel Planner (multi-agent demo)
+# Multi-Agent AI: a simple Travel Planner
 
-A small, readable example of a **multi-agent AI system**: a team of AI agents that takes **one big goal**,
-**plans**, **delegates**, **remembers** and **adapts** when things go wrong.
+A small team of AI agents plans a business trip together.
 
-> Goal: *"Plan my 3-day Delhi business trip under ₹40,000."*
+> **Goal:** "Plan my 3-day Delhi business trip under ₹35,000."
 
-Built with **LangGraph** (the workflow) and **Groq** (the LLM), in Python 3.12.
+## The 3 building blocks
 
----
+| Building block | What it is | In this project |
+|---|---|---|
+| **Agent** | Has one job; uses the LLM to **decide** | Planner, Flight agent, Hotel agent, Budget agent |
+| **Tool** | A plain function that gets **facts** or does maths | `search_flights`, `search_hotels`, `calculate_trip_cost` |
+| **Shared memory** | One dictionary all agents read and write | `TripState` |
 
 ## The team
 
-| Agent | Job | Tool it uses |
-|---|---|---|
-| 🧭 **Planner** (orchestrator) | Understands the goal, hands out work, **re-plans** when something changes | none (it decides) |
-| 📅 **Calendar agent** | Reads the meetings and works out when the traveller must arrive and can leave | `get_meetings` |
-| ✈️ **Flight agent** | Picks outbound and return flights that fit the meetings | `search_flights` |
-| 🏨 **Hotel agent** | Picks a hotel near the meetings | `search_hotels` |
-| 💰 **Budget agent** | Adds up the cost and flags if it's over budget | `budget_breakdown` |
-| 🌍 **World watch** | Keeps watching after the plan is made (demo: an airline cancels a flight) | none |
-
-All agents share one **shared memory** (the LangGraph state), so each agent can use what the others found.
-
-## The flow
-
-```
-One big goal
-    │
- Planner ◄─────────────────────────────────────┐
-    │                                          │  re-plans by itself
- Calendar agent                                │  (redoes ONLY what's needed)
-  ┌─┴──────────────┐   in parallel             │
-Flight agent   Hotel agent                     │
-  └─┬──────────────┘                           │
- Budget agent ───── over budget? ──────────────┤
-    │ ok                                       │
- World watch ────── something changed? ────────┘
-    │ no
- Goal achieved 🏁
-```
-
-## What happens in the demo
-
-| Round | What happens |
+| Agent | Job |
 |---|---|
-| **1** | Planner reads the goal → Calendar: *arrive by 12:00* → Flight & Hotel (in parallel) pick **6E 2131** and **The Connaught Grand** → Budget: **₹38,500 ✓** |
-| 🌍 | **The world changes:** flight 6E 2131 is cancelled |
-| **2** | Planner re-plans **only the flight** → AI 503 is pricier → Budget: **₹40,400 ✗ over by ₹400** |
-| **3** | Planner re-plans **only the hotel** → CP Business Inn → Budget: **₹31,800 ✓** → nothing else changes → **Goal achieved** |
+| 🧭 **Planner** | Understands the goal. If something goes wrong, decides what to redo. |
+| ✈️ **Flight agent** | Picks the flights |
+| 🏨 **Hotel agent** | Picks the hotel |
+| 💰 **Budget agent** | Adds up the cost and reports if it's over budget |
 
-The agents' wording and choices can vary slightly between runs. That's the LLM deciding.
+## How they work together
 
-## Every agent follows the same 4 steps
-
-```python
-def flight_agent(state):
-    1. read shared memory   → brief, schedule (from Planner and Calendar agent)
-    2. call a tool          → tools.search_flights(...)
-    3. LLM decides          → ask_json(FLIGHT_PROMPT, options, FlightChoice)
-    4. write shared memory  → return {"flight": ..., "notes": [...]}
+```
+   START
+     │
+  Planner ◄──────────────┐
+     │                   │  over budget? → Planner re-plans
+  ┌──┴──────────┐        │
+Flight agent  Hotel agent│  (they work at the same time)
+  └──┬──────────┘        │
+  Budget agent ──────────┘
+     │ within budget
+    END
 ```
 
-## Project files (read them in this order)
+## What you'll see
 
-| File | What it is |
+```
+🧭 Planner: Bengaluru → Delhi, 3 days, budget ₹35,000
+✈️  Flight agent: 6E 2131 + 6E 2178 = ₹11,500
+🏨 Hotel agent: The Connaught Grand at ₹10,500/night
+💰 Budget agent: total ₹38,500 ❌ over budget by ₹3,500
+🧭 Planner (re-plan): ask the hotel agent to: find a cheaper hotel
+🏨 Hotel agent: Karol Bagh Residency at ₹3,500/night
+💰 Budget agent: total ₹24,500 ✅ within budget ₹35,000
+```
+The first plan is too expensive, so the team **notices and fixes it by itself**. That's what makes it *agentic*.
+The agents' exact choices can vary between runs, because the LLM makes the decisions.
+
+## The files (read in this order)
+
+| File | What's inside |
 |---|---|
-| [`travel_planner/data/`](travel_planner/data/) | Static sample data (JSON): flights, hotels, meetings, traveller |
-| [`travel_planner/static_source.py`](travel_planner/static_source.py) | Reads the JSON files (used when `DATA_SOURCE=static`) |
-| [`travel_planner/live_source.py`](travel_planner/live_source.py) | Stubs for real APIs (used when `DATA_SOURCE=live`) |
-| [`travel_planner/tools.py`](travel_planner/tools.py) | The tools agents call: picks the data source, then filters, sorts and calculates |
-| [`travel_planner/llm.py`](travel_planner/llm.py) | Talks to Groq: `ask()` returns text, `ask_json()` returns validated JSON |
-| [`travel_planner/agents.py`](travel_planner/agents.py) | **The agents**: shared memory (`TripState`), prompts and one function per agent |
-| [`travel_planner/graph.py`](travel_planner/graph.py) | **The workflow**: which agent runs next, parallel steps, re-plan loops |
-| [`travel_planner/events.py`](travel_planner/events.py) | Agents announce what they do; the screen shows it |
-| [`main.py`](main.py) | Run in the terminal |
-| [`app.py`](app.py) | Run in the browser (live diagram, tool results, shared memory) |
-| [`Flow_Visual_Diagrams/`](Flow_Visual_Diagrams/) | Animated concept diagrams |
+| [`travel_planner/tools.py`](travel_planner/tools.py) | Sample flights and hotels + the tool functions |
+| [`travel_planner/agents.py`](travel_planner/agents.py) | The shared memory and the 4 agents |
+| [`travel_planner/graph.py`](travel_planner/graph.py) | The workflow: who runs next |
+| [`travel_planner/llm.py`](travel_planner/llm.py) | One function, `ask_llm()`, that talks to the LLM (Groq) |
+| [`main.py`](main.py) | Starts everything |
 
-## Static data now, live APIs later
-
+Every agent follows the same 4 steps:
 ```
-agents.py ──► tools.py ──► DATA_SOURCE=static ──► static_source.py ──► data/*.json
-                       └─► DATA_SOURCE=live   ──► live_source.py   ──► your APIs
+1. READ   from shared memory
+2. USE    a tool to get facts
+3. THINK  with the LLM to decide
+4. WRITE  the result to shared memory
 ```
 
-- **Today:** `DATA_SOURCE=static` (the default). Edit the JSON files in `travel_planner/data/` to change flights, hotels or meetings.
-- **Going live:** fill in the 4 functions in `live_source.py` (`get_traveller`, `get_meetings`, `get_flights`, `get_hotels`),
-  returning the same fields as the JSON files, then set `DATA_SOURCE=live` in `.env`. **No agent code changes.**
-- Each live function documents the exact fields it must return and suggests example APIs
-  (flights: Amadeus/Skyscanner, hotels: Amadeus/Booking.com, meetings: Google/Outlook calendar).
-- Filtering (arrival/departure times, cancelled flights) and maths stay in `tools.py`, so they work for both sources.
-
-## Setup (Windows)
+## Run it
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-copy .env.example .env          # then put your Groq key in .env
+copy .env.example .env            # put your Groq key in .env
+python main.py
+python main.py "Plan my 2-day Delhi trip under ₹25,000"
 ```
 
-## Run
+## Try it yourself
+1. Change the budget to ₹50,000. Does the Planner still need to re-plan?
+2. Add a hotel to `HOTELS` in `tools.py` and see if the Hotel agent picks it.
+3. Change the Hotel agent's instructions to "always pick the cheapest hotel". What changes?
 
-```powershell
-streamlit run app.py                                  # web UI (http://localhost:8501)
-python main.py                                        # terminal
-python main.py "Plan my 2-day Delhi trip under ₹30,000"
-python main.py --calm                                 # no flight cancellation
-python main.py --graph                                # print the workflow as a Mermaid diagram
-```
-
-## Try it yourself (exercises for candidates)
-
-1. Change the budget in the goal to ₹35,000. What does the team do differently?
-2. Add a **Cab agent** that books an airport taxi (new tool + new node + two edges in `graph.py`).
-3. Make World watch simulate a hotel overbooking instead of a flight cancellation.
+## Next level (after this is clear)
+- Calendar agent: fit flights around meeting times
+- "The world changes": react to a flight cancellation
+- Live APIs instead of sample data
+- RAG memory: remember the traveller's preferences across trips
+- A web UI that shows the agents working live
