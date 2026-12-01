@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1130" viewBox="0 0 2000 1130" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#dbe9f7" stroke-width="1.6"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#38bdf8" stroke-width="1.6"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#a78bfa" stroke-width="1.6"/></marker>
+    <marker id="ay" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#fbbf24" stroke-width="1.6"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#4ade80" stroke-width="1.6"/></marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#f87171" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1130" rx="40" fill="#0c2647"/>
+
+  <text x="1000" y="68" text-anchor="middle" font-size="42" font-weight="700" fill="#ffffff">Transformer Architecture: How an LLM Reads and Writes</text>
+  <text x="1000" y="108" text-anchor="middle" font-size="23" fill="#7cc4f5">Text goes in, passes through the same 3 stages, and one new word comes out. Repeat to write a full answer.</text>
+
+  <!-- Left: input -->
+  <rect x="52" y="148" width="208" height="816" rx="18" fill="#134a7c" stroke="#dbe9f7" stroke-width="2"/>
+  <text x="156" y="505" text-anchor="middle" font-size="36" font-weight="700" fill="#ffffff">Input</text>
+  <text x="156" y="550" text-anchor="middle" font-size="36" font-weight="700" fill="#ffffff">text</text>
+  <text x="156" y="592" text-anchor="middle" font-size="19" fill="#a8c7e8">your prompt</text>
+  <text x="156" y="640" text-anchor="middle" font-size="18" font-style="italic" fill="#dbe9f7">"I went to</text>
+  <text x="156" y="666" text-anchor="middle" font-size="18" font-style="italic" fill="#dbe9f7">the bank"</text>
+
+  <!-- Right: output -->
+  <rect x="1740" y="148" width="208" height="816" rx="18" fill="#134a7c" stroke="#dbe9f7" stroke-width="2"/>
+  <text x="1844" y="525" text-anchor="middle" font-size="36" font-weight="700" fill="#ffffff">Output</text>
+  <text x="1844" y="568" text-anchor="middle" font-size="19" fill="#a8c7e8">built one token</text>
+  <text x="1844" y="594" text-anchor="middle" font-size="19" fill="#a8c7e8">at a time</text>
+  <text x="1844" y="644" text-anchor="middle" font-size="18" font-style="italic" fill="#dbe9f7">"to deposit</text>
+  <text x="1844" y="670" text-anchor="middle" font-size="18" font-style="italic" fill="#dbe9f7">money"</text>
+
+  <!-- ============ Panel 1: Input preparation ============ -->
+  <rect x="300" y="148" width="1404" height="260" rx="20" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect x="296" y="148" width="8" height="260" rx="3" fill="#38bdf8"/>
+  <text x="332" y="194" font-size="31" font-weight="700" fill="#38bdf8">1. Input Preparation</text>
+  <text x="332" y="228" font-size="20" fill="#e6eef7">Turn words into numbers the model can use: meaning plus position.</text>
+  <rect x="1438" y="171" width="240" height="38" rx="19" fill="#38bdf8" fill-opacity="0.15"/>
+  <text x="1558" y="196" text-anchor="middle" font-size="18" font-weight="600" fill="#38bdf8">Sections 1 – 2</text>
+  <rect x="1160" y="171" width="262" height="38" rx="19" fill="none" stroke="#dbe9f7" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="1291" y="196" text-anchor="middle" font-size="17" font-weight="600" fill="#dbe9f7">Encoder + Decoder</text>
+
+  <line x1="260" y1="317" x2="343" y2="317" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#ab)"/>
+  <rect x="347" y="269" width="280" height="96" rx="14" fill="#134a7c" stroke="#38bdf8" stroke-width="2"/>
+  <text x="487" y="310" text-anchor="middle" font-size="24" font-weight="600" fill="#ffffff">Tokenization</text>
+  <text x="487" y="342" text-anchor="middle" font-size="18" fill="#a8c7e8">text → token IDs</text>
+  <line x1="627" y1="317" x2="691" y2="317" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#ab)"/>
+  <rect x="695" y="269" width="280" height="96" rx="14" fill="#134a7c" stroke="#38bdf8" stroke-width="2"/>
+  <text x="835" y="310" text-anchor="middle" font-size="24" font-weight="600" fill="#ffffff">Embeddings</text>
+  <text x="835" y="342" text-anchor="middle" font-size="18" fill="#a8c7e8">IDs → meaning vectors</text>
+  <line x1="975" y1="317" x2="1039" y2="317" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#ab)"/>
+  <rect x="1043" y="269" width="280" height="96" rx="14" fill="#134a7c" stroke="#38bdf8" stroke-width="2"/>
+  <text x="1183" y="310" text-anchor="middle" font-size="24" font-weight="600" fill="#ffffff">Positional encoding</text>
+  <text x="1183" y="342" text-anchor="middle" font-size="18" fill="#a8c7e8">add word order</text>
+  <text x="1482" y="302" text-anchor="middle" font-size="17" fill="#38bdf8">meaning + position vectors</text>
+  <path d="M1323 317 H1640 V417 H280 V595 H343" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#ab)"/>
+
+  <!-- ============ Panel 2: Transformer block ============ -->
+  <rect x="300" y="426" width="1404" height="260" rx="20" fill="#0f2f55" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect x="296" y="426" width="8" height="260" rx="3" fill="#a78bfa"/>
+  <text x="332" y="472" font-size="31" font-weight="700" fill="#a78bfa">2. Transformer Block</text>
+  <text x="332" y="506" font-size="20" fill="#e6eef7">Words look at each other to understand context. This block is stacked N times (GPT-2: 12).</text>
+  <rect x="1438" y="449" width="240" height="38" rx="19" fill="#a78bfa" fill-opacity="0.15"/>
+  <text x="1558" y="474" text-anchor="middle" font-size="18" font-weight="600" fill="#a78bfa">Sections 3 – 6 · × N layers</text>
+  <rect x="1160" y="449" width="262" height="38" rx="19" fill="none" stroke="#dbe9f7" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="1291" y="474" text-anchor="middle" font-size="17" font-weight="600" fill="#dbe9f7">Encoder + Decoder</text>
+
+  <rect x="347" y="547" width="230" height="96" rx="14" fill="#134a7c" stroke="#a78bfa" stroke-width="2"/>
+  <text x="462" y="588" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">Query · Key · Value</text>
+  <text x="462" y="620" text-anchor="middle" font-size="17" fill="#a8c7e8">ask · offer · share</text>
+  <path d="M577 595 H600 M600 556 V634 M600 556 H621 M600 634 H621" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+  <line x1="600" y1="556" x2="621" y2="556" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ap)"/>
+  <line x1="600" y1="634" x2="621" y2="634" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ap)"/>
+  <text x="603" y="600" font-size="13" fill="#a78bfa"> </text>
+  <rect x="625" y="526" width="220" height="60" rx="12" fill="#134a7c" stroke="#a78bfa" stroke-width="2"/>
+  <text x="735" y="552" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Encoder mask</text>
+  <text x="735" y="574" text-anchor="middle" font-size="14" fill="#a8c7e8">BERT: sees all words</text>
+  <rect x="625" y="604" width="220" height="60" rx="12" fill="#134a7c" stroke="#a78bfa" stroke-width="2"/>
+  <text x="735" y="630" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Decoder mask</text>
+  <text x="735" y="652" text-anchor="middle" font-size="14" fill="#a8c7e8">GPT: hides future words</text>
+  <path d="M845 556 H870 V634 H845 M870 595 H891" fill="none" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ap)"/>
+  <rect x="895" y="547" width="260" height="96" rx="14" fill="#134a7c" stroke="#a78bfa" stroke-width="2"/>
+  <text x="1025" y="588" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">Multi-head attention</text>
+  <text x="1025" y="620" text-anchor="middle" font-size="17" fill="#a8c7e8">softmax(QKᵀ/√d) · V</text>
+  <line x1="1155" y1="595" x2="1196" y2="595" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ap)"/>
+  <rect x="1200" y="547" width="210" height="96" rx="14" fill="#134a7c" stroke="#a78bfa" stroke-width="2"/>
+  <text x="1305" y="588" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">Feed-forward</text>
+  <text x="1305" y="620" text-anchor="middle" font-size="17" fill="#a8c7e8">refine each token</text>
+  <text x="1525" y="580" text-anchor="middle" font-size="17" fill="#a78bfa">context-aware vectors</text>
+  <path d="M1410 595 H1640 V695 H280 V873 H343" fill="none" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#ap)"/>
+  <path d="M1640 595 H1734" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ap)"/>
+  <text x="1525" y="624" text-anchor="middle" font-size="15" font-style="italic" fill="#a78bfa">BERT (encoder) exits here →</text>
+
+  <!-- ============ Panel 3: Output ============ -->
+  <rect x="300" y="704" width="1404" height="260" rx="20" fill="#0f2f55" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1.5"/>
+  <rect x="296" y="704" width="8" height="260" rx="3" fill="#fbbf24"/>
+  <text x="332" y="750" font-size="31" font-weight="700" fill="#fbbf24">3. Next-Token Prediction</text>
+  <text x="332" y="784" font-size="20" fill="#e6eef7">Score every possible next word, pick one, add it, and repeat until the answer is finished.</text>
+  <rect x="1438" y="727" width="240" height="38" rx="19" fill="#fbbf24" fill-opacity="0.15"/>
+  <text x="1558" y="752" text-anchor="middle" font-size="18" font-weight="600" fill="#fbbf24">Sections 7 – 8</text>
+  <rect x="1160" y="727" width="262" height="38" rx="19" fill="none" stroke="#dbe9f7" stroke-opacity="0.55" stroke-width="1.5"/>
+  <text x="1291" y="752" text-anchor="middle" font-size="17" font-weight="600" fill="#dbe9f7">Decoder only (GPT)</text>
+
+  <rect x="347" y="825" width="280" height="96" rx="14" fill="#134a7c" stroke="#fbbf24" stroke-width="2"/>
+  <text x="487" y="866" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">Next-token prediction</text>
+  <text x="487" y="898" text-anchor="middle" font-size="17" fill="#a8c7e8">loan 17% · new 11% · …</text>
+  <line x1="627" y1="873" x2="691" y2="873" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#ay)"/>
+  <rect x="695" y="825" width="280" height="96" rx="14" fill="#134a7c" stroke="#fbbf24" stroke-width="2"/>
+  <text x="835" y="866" text-anchor="middle" font-size="22" font-weight="600" fill="#ffffff">Pick a token</text>
+  <text x="835" y="898" text-anchor="middle" font-size="17" fill="#a8c7e8">temperature: safe ↔ creative</text>
+  <path d="M975 873 H1008 V834 M1008 873 V912" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+  <line x1="1008" y1="834" x2="1081" y2="834" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#ay)"/>
+  <line x1="1008" y1="912" x2="1081" y2="912" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#ay)"/>
+  <text x="1045" y="822" text-anchor="middle" font-size="15" fill="#4ade80">Done</text>
+  <text x="1045" y="900" text-anchor="middle" font-size="15" fill="#f87171">Not done</text>
+  <rect x="1085" y="804" width="280" height="60" rx="12" fill="#134a7c" stroke="#4ade80" stroke-width="2"/>
+  <text x="1225" y="830" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Finish</text>
+  <text x="1225" y="852" text-anchor="middle" font-size="14" fill="#a8c7e8">stop token or length limit</text>
+  <rect x="1085" y="882" width="280" height="60" rx="12" fill="#134a7c" stroke="#f87171" stroke-width="2"/>
+  <text x="1225" y="908" text-anchor="middle" font-size="18" font-weight="600" fill="#ffffff">Append &amp; repeat</text>
+  <text x="1225" y="930" text-anchor="middle" font-size="14" fill="#a8c7e8">add the token to the input</text>
+  <text x="1555" y="818" text-anchor="middle" font-size="17" fill="#fbbf24">final answer</text>
+  <line x1="1365" y1="834" x2="1734" y2="834" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#ay)"/>
+
+  <!-- Loop back to input -->
+  <path d="M1225 942 V1005 H156 V970" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="9 7" marker-end="url(#ac)"/>
+  <text x="700" y="1030" text-anchor="middle" font-size="18" fill="#f87171">↻ the new token joins the input, and the whole model runs again for the next word</text>
+
+  <!-- Footer -->
+  <text x="52" y="1072" font-size="17" fill="#7cc4f5">Context window (section 8): the prompt plus the generated answer must fit within the model's token limit.</text>
+  <text x="52" y="1097" font-size="17" fill="#7cc4f5">GPT-2: 1,024 tokens · modern LLMs: 128K – 1M+ tokens. Longer text is cut off, which is why RAG sends only the relevant chunks.</text>
+</svg>
