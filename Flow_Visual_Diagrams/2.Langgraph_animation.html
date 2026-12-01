@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LangGraph — Animated</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1050px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .mono, .mono text, #code text { font-family: Consolas, "Cascadia Mono", monospace; }
+  .bx { stroke-width: 2.5; }
+  .hot > .bx, .hover > .bx { stroke-width: 5; filter: url(#glow); }
+  #n-agent.hot > .bx, #n-agent.hover > .bx { fill: #146b65; }
+  #n-tools.hot > .bx, #n-tools.hover > .bx { fill: #2a3f8f; }
+  #n-cond.hot > .bx, #n-cond.hover > .bx { fill: #5a3414; }
+  #n-start.hot > .bx, #n-end.hot > .bx, #n-start.hover > .bx, #n-end.hover > .bx { fill: #1d5f99; }
+  #n-ckpt.hot > .bx, #n-ckpt.hover > .bx { fill: #14532d; }
+  #p-state.hot > .bx, #p-state.hover > .bx { stroke-width: 3; }
+  .cl { font-size: 15px; fill: #dbe9f7; }
+  .hl { fill: #fbbf24; opacity: 0; }
+  .hl.on { opacity: 0.2; }
+  .chipx rect { fill: #0f2f55; stroke: #3b5f8a; stroke-width: 1.5; }
+  .chipx text { font-size: 17px; font-weight: 600; fill: #4d6d93; text-anchor: middle; }
+  .chipx.on rect { stroke-width: 2.5; }
+  .chipx.on text { fill: #ffffff; }
+  .chipx.now rect { filter: url(#glow); stroke-width: 4; }
+  .dot { pointer-events: none; }
+  g[id^="n-"], g[id^="p-"] { cursor: help; }
+  #card { position: fixed; display: none; width: min(460px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 14px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1050" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="mw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#dbe9f7" stroke-width="1.6"/></marker>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#38bdf8" stroke-width="1.6"/></marker>
+    <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#fb923c" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1050" rx="40" fill="#0c2647"/>
+  <text x="1000" y="56" text-anchor="middle" font-size="40" font-weight="700" fill="#ffffff">LangGraph: Build an AI Agent as a Flowchart</text>
+  <text id="caption" x="1000" y="96" text-anchor="middle" font-size="22" fill="#7cc4f5">Boxes (nodes) do the work, arrows (edges) decide what runs next, and a shared State carries the data.</text>
+
+  <!-- ================= GRAPH ================= -->
+  <rect x="50" y="130" width="1040" height="500" rx="18" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+  <text x="75" y="168" font-size="22" font-weight="700" fill="#38bdf8">The graph</text>
+
+  <!-- edges -->
+  <line x1="180" y1="380" x2="246" y2="380" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <text x="213" y="368" text-anchor="middle" font-size="13" fill="#38bdf8">edge</text>
+  <line x1="470" y1="380" x2="546" y2="380" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <path d="M620 320 V230 H756" fill="none" stroke="#fb923c" stroke-width="2.5" marker-end="url(#mo)"/>
+  <text x="634" y="290" font-size="15" font-weight="700" fill="#fb923c">Yes</text>
+  <line x1="690" y1="380" x2="796" y2="380" stroke="#fb923c" stroke-width="2.5" marker-end="url(#mo)"/>
+  <text x="742" y="368" text-anchor="middle" font-size="15" font-weight="700" fill="#fb923c">No</text>
+  <path d="M870 180 V150 H360 V326" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <text x="615" y="176" text-anchor="middle" font-size="15" fill="#38bdf8">edge: go back to agent ↻ (a loop)</text>
+  <line x1="360" y1="430" x2="360" y2="526" stroke="#4ade80" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- nodes -->
+  <g id="n-start">
+    <rect class="bx" x="70" y="355" width="110" height="50" rx="25" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="125" y="387" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">START</text>
+  </g>
+  <g id="n-agent">
+    <rect class="bx" x="250" y="330" width="220" height="100" rx="14" fill="#11504d" stroke="#2dd4bf"/>
+    <text x="360" y="368" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" class="mono">agent</text>
+    <text x="360" y="394" text-anchor="middle" font-size="15" fill="#9ff0e0">node: the LLM thinks</text>
+    <text x="360" y="414" text-anchor="middle" font-size="13" fill="#9ff0e0">and decides what to do</text>
+  </g>
+  <g id="n-cond">
+    <polygon class="bx" points="550,380 620,320 690,380 620,440" fill="#3d2410" stroke="#fb923c"/>
+    <text x="620" y="376" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">tool</text>
+    <text x="620" y="395" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">call?</text>
+    <text x="620" y="464" text-anchor="middle" font-size="14" fill="#fdba74">conditional edge</text>
+    <text x="620" y="484" text-anchor="middle" font-size="13" fill="#fdba74" class="mono">tools_condition</text>
+  </g>
+  <g id="n-tools">
+    <rect class="bx" x="760" y="180" width="220" height="100" rx="14" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="870" y="218" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" class="mono">tools</text>
+    <text x="870" y="244" text-anchor="middle" font-size="15" fill="#d9ccff">node: runs the tool</text>
+    <text x="870" y="266" text-anchor="middle" font-size="14" fill="#d9ccff" class="mono">get_weather()</text>
+  </g>
+  <g id="n-end">
+    <rect class="bx" x="800" y="355" width="110" height="50" rx="25" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="855" y="387" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">END</text>
+  </g>
+  <g id="n-ckpt">
+    <rect class="bx" x="250" y="530" width="450" height="70" rx="12" fill="#0c2647" stroke="#4ade80" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="475" y="559" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Checkpointer (memory)</text>
+    <text id="ck-sub" x="475" y="583" text-anchor="middle" font-size="14" fill="#bbf7d0">saves the State after every step</text>
+  </g>
+
+  <!-- legend -->
+  <line x1="760" y1="545" x2="806" y2="545" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <text x="818" y="550" font-size="15" fill="#dbe9f7">edge: always goes this way</text>
+  <line x1="760" y1="582" x2="806" y2="582" stroke="#fb923c" stroke-width="2.5" marker-end="url(#mo)"/>
+  <text x="818" y="587" font-size="15" fill="#dbe9f7">conditional edge: decides</text>
+  <text x="818" y="607" font-size="15" fill="#dbe9f7">while the graph runs</text>
+
+  <!-- ================= EXECUTION PATH ================= -->
+  <rect x="50" y="650" width="1040" height="190" rx="18" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25" stroke-width="1.5"/>
+  <text x="75" y="688" font-size="20" font-weight="700" fill="#dbe9f7">Execution path: what actually ran</text>
+  <g id="chips">
+    <g class="chipx" id="x0"><rect x="90" y="712" width="150" height="48" rx="24"/><text x="165" y="742">START</text></g>
+    <g class="chipx" id="x1"><rect x="290" y="712" width="150" height="48" rx="24"/><text x="365" y="742" class="mono">agent</text></g>
+    <g class="chipx" id="x2"><rect x="490" y="712" width="150" height="48" rx="24"/><text x="565" y="742" class="mono">tools</text></g>
+    <g class="chipx" id="x3"><rect x="690" y="712" width="150" height="48" rx="24"/><text x="765" y="742" class="mono">agent</text></g>
+    <g class="chipx" id="x4"><rect x="890" y="712" width="150" height="48" rx="24"/><text x="965" y="742">END</text></g>
+  </g>
+  <g stroke="#4d6d93" stroke-width="2" marker-end="url(#mw)">
+    <line x1="242" y1="736" x2="286" y2="736"/><line x1="442" y1="736" x2="486" y2="736"/>
+    <line x1="642" y1="736" x2="686" y2="736"/><line x1="842" y1="736" x2="886" y2="736"/>
+  </g>
+  <text id="x-note" x="75" y="808" font-size="16" fill="#a8c7e8">Notice: agent runs twice. LangGraph allows loops, which a simple one-way chain cannot do.</text>
+
+  <!-- ================= STATE ================= -->
+  <g id="p-state">
+    <rect class="bx" x="1120" y="130" width="830" height="280" rx="18" fill="#2b2a14" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="1145" y="168" font-size="22" font-weight="700" fill="#fbbf24">State</text>
+    <text x="1210" y="168" font-size="16" fill="#fde68a">the shared notebook: every node reads it and writes to it</text>
+    <text x="1145" y="210" font-size="15" fill="#fde68a" class="mono">messages:</text>
+    <text id="m1" x="1250" y="210" class="mono cl"></text>
+    <text id="m2" x="1250" y="242" class="mono cl"></text>
+    <text id="m3" x="1250" y="274" class="mono cl"></text>
+    <text id="m4" x="1250" y="306" class="mono cl"></text>
+    <line x1="1145" y1="330" x2="1925" y2="330" stroke="#fbbf24" stroke-opacity="0.3"/>
+    <text x="1145" y="366" font-size="15" fill="#fde68a" class="mono">next node:</text>
+    <text id="nx" x="1260" y="366" font-size="17" font-weight="700" fill="#ffffff" class="mono"></text>
+    <text x="1560" y="366" font-size="15" fill="#fde68a" class="mono">steps saved:</text>
+    <text id="sv" x="1690" y="366" font-size="17" font-weight="700" fill="#4ade80" class="mono">0</text>
+  </g>
+
+  <!-- ================= CODE ================= -->
+  <g id="p-code">
+    <rect class="bx" x="1120" y="430" width="830" height="410" rx="18" fill="#0a1f3a" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <text x="1145" y="466" font-size="20" font-weight="700" fill="#38bdf8">The same graph in Python code</text>
+    <g id="hls"></g>
+    <g id="code" class="mono"></g>
+  </g>
+
+  <!-- ================= CONCEPT CARDS ================= -->
+  <g font-size="15" fill="#dbe9f7">
+    <rect x="50" y="870" width="364" height="130" rx="12" fill="#0f2f55" stroke="#fbbf24" stroke-opacity="0.5"/>
+    <text x="72" y="905" font-size="19" font-weight="700" fill="#fbbf24">State</text>
+    <text x="72" y="936">A shared notebook (a Python dict).</text><text x="72" y="958">Every node reads it and adds to it.</text>
+
+    <rect x="434" y="870" width="364" height="130" rx="12" fill="#0f2f55" stroke="#2dd4bf" stroke-opacity="0.5"/>
+    <text x="456" y="905" font-size="19" font-weight="700" fill="#2dd4bf">Node</text>
+    <text x="456" y="936">One step of work: a Python function.</text><text x="456" y="958">For example, call the LLM or run a tool.</text>
+
+    <rect x="818" y="870" width="364" height="130" rx="12" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="840" y="905" font-size="19" font-weight="700" fill="#38bdf8">Edge</text>
+    <text x="840" y="936">An arrow that says which node</text><text x="840" y="958">runs next. Always the same way.</text>
+
+    <rect x="1202" y="870" width="364" height="130" rx="12" fill="#0f2f55" stroke="#fb923c" stroke-opacity="0.5"/>
+    <text x="1224" y="905" font-size="19" font-weight="700" fill="#fb923c">Conditional edge</text>
+    <text x="1224" y="936">A decision point (if / else) that</text><text x="1224" y="958">picks the next node while running.</text>
+
+    <rect x="1586" y="870" width="364" height="130" rx="12" fill="#0f2f55" stroke="#4ade80" stroke-opacity="0.5"/>
+    <text x="1608" y="905" font-size="19" font-weight="700" fill="#4ade80">Checkpointer</text>
+    <text x="1608" y="936">Saves the State after each step, so</text><text x="1608" y="958">you can pause, resume and remember.</text>
+  </g>
+  <text id="hint" x="1950" y="1032" text-anchor="end" font-size="16" font-style="italic" fill="#dbe9f7">Hover a box for details · Space = pause · ← → = step</text>
+
+  <!-- ================= motion paths (invisible) ================= -->
+  <g fill="none" stroke="none">
+    <path id="p-sa" d="M150 380 H330"/>
+    <path id="p-ad" d="M400 380 H620"/>
+    <path id="p-dt" d="M620 380 V230 H860"/>
+    <path id="p-de" d="M620 380 H855"/>
+    <path id="p-loop" d="M870 230 V150 H360 V380"/>
+  </g>
+  <g id="dot0" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it is</div><p id="c-what"></p>
+  <div class="lbl">In this example</div><pre id="c-out"></pre></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BLUE = "#38bdf8", TEAL = "#2dd4bf", PURPLE = "#a78bfa", ORANGE = "#fb923c", GREEN = "#4ade80";
+
+// ---------- code panel ----------
+const CODE = [
+  'from langgraph.graph import StateGraph, MessagesState, START, END',
+  'from langgraph.prebuilt import ToolNode, tools_condition',
+  'from langgraph.checkpoint.memory import MemorySaver',
+  '',
+  'def agent(state: MessagesState):              # a node = a function',
+  '    reply = llm_with_tools.invoke(state["messages"])',
+  '    return {"messages": [reply]}               # write to the State',
+  '',
+  'graph = StateGraph(MessagesState)',
+  'graph.add_node("agent", agent)',
+  'graph.add_node("tools", ToolNode([get_weather]))',
+  'graph.add_edge(START, "agent")',
+  'graph.add_conditional_edges("agent", tools_condition)',
+  'graph.add_edge("tools", "agent")               # the loop',
+  'app = graph.compile(checkpointer=MemorySaver())',
+  'app.invoke({"messages": [question]}, {"configurable": {"thread_id": "1"}})',
+];
+const CY0 = 500, CDY = 21;
+CODE.forEach((line, i) => {
+  const y = CY0 + i * CDY;
+  const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  Object.entries({ x: 1132, y: y - 15, width: 806, height: 20, rx: 4, class: "hl", id: "hl" + i }).forEach(([k, v]) => r.setAttribute(k, v));
+  $("hls").appendChild(r);
+  const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+  t.setAttribute("x", 1145); t.setAttribute("y", y); t.setAttribute("font-size", 14.5);
+  const hash = line.indexOf("#");
+  const codePart = hash > 0 ? line.slice(0, hash) : line;
+  const ts = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+  ts.setAttribute("fill", line.startsWith("from") ? "#c4b5fd" : "#dbe9f7"); ts.textContent = codePart; t.appendChild(ts);
+  if (hash > 0) {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
+    c.setAttribute("fill", "#6ee7b7"); c.textContent = line.slice(hash); t.appendChild(c);
+  }
+  t.setAttribute("xml:space", "preserve"); t.style.whiteSpace = "pre";
+  $("code").appendChild(t);
+});
+
+// ---------- the story ----------
+const MSG = {
+  m1: 'user : "Weather in Chennai? Need an umbrella?"',
+  m2: 'AI   : call get_weather("Chennai")',
+  m3: 'tool : "Rain, 80% chance"',
+  m4: 'AI   : "Yes, carry an umbrella. 80% rain."',
+};
+const DEFAULT = { m1: "", m2: "", m3: "", m4: "", nx: "–", sv: "0", "ck-sub": "saves the State after every step" };
+const STEPS = [
+  { d: 4.0, cap: "LangGraph lets you draw your AI agent as a flowchart: boxes (nodes) joined by arrows (edges)." },
+  { d: 3.6, hot: ["n-start", "p-state"], code: [15], ex: 0,
+    cap: "You call app.invoke(...) with a question. It is written into the State, and the run starts at START.",
+    st: { m1: MSG.m1, nx: "agent" } },
+  { d: 1.4, mv: ["p-sa", BLUE], code: [11], cap: "A normal edge: after START, always go to the agent node." },
+  { d: 4.0, hot: ["n-agent", "n-ckpt"], code: [4, 5, 6], ex: 1,
+    cap: "Node agent (a Python function): the LLM reads the messages and decides it needs the weather tool.",
+    st: { m2: MSG.m2, nx: "tools", sv: "1" } },
+  { d: 1.2, mv: ["p-ad", BLUE] },
+  { d: 3.4, hot: ["n-cond"], code: [12],
+    cap: "Conditional edge: tools_condition looks at the reply. Is there a tool call? Yes, so go to tools." },
+  { d: 1.5, mv: ["p-dt", ORANGE] },
+  { d: 4.0, hot: ["n-tools", "n-ckpt"], code: [10], ex: 2,
+    cap: "Node tools: runs get_weather(\"Chennai\") and adds the result to the State.",
+    st: { m3: MSG.m3, nx: "agent", sv: "2" } },
+  { d: 2.4, mv: ["p-loop", BLUE], code: [13],
+    cap: "Edge tools → agent: go back, so the LLM can read the tool result. This loop is what makes it an agent." },
+  { d: 4.0, hot: ["n-agent", "n-ckpt"], code: [4, 5, 6], ex: 3,
+    cap: "agent runs again. Now it has the weather, so it writes the final answer with no tool call.",
+    st: { m4: MSG.m4, nx: "END", sv: "3" } },
+  { d: 1.2, mv: ["p-ad", BLUE] },
+  { d: 3.0, hot: ["n-cond"], code: [12], cap: "Conditional edge again: no tool call this time, so go to END." },
+  { d: 1.3, mv: ["p-de", ORANGE] },
+  { d: 4.5, hot: ["n-end", "p-state"], code: [15], ex: 4,
+    cap: "END: app.invoke returns the final State. Answer: \"Yes, carry an umbrella. 80% rain.\"",
+    st: { nx: "(finished)" } },
+  { d: 4.5, hot: ["n-ckpt"], code: [14],
+    cap: "Checkpointer: the State was saved after every step, so the chat can continue later with the same thread_id.",
+    st: { "ck-sub": "thread 1: 3 steps saved ✓" } },
+];
+const STARTS = []; let acc = 0;
+STEPS.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const HOTS = ["n-start", "n-agent", "n-cond", "n-tools", "n-end", "n-ckpt", "p-state"];
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < STEPS.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+const defCap = $("caption").textContent;
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = STEPS[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+
+  const st = { ...DEFAULT }; let cap = defCap, ex = -1, code = [];
+  for (let k = 0; k <= i; k++) {
+    Object.assign(st, STEPS[k].st || {});
+    if (STEPS[k].cap) cap = STEPS[k].cap;
+    if (STEPS[k].ex !== undefined) ex = STEPS[k].ex;
+    if (STEPS[k].code) code = STEPS[k].code;
+  }
+  $("caption").textContent = cap;
+  Object.entries(st).forEach(([id, v]) => { $(id).textContent = v; });
+  // newest message in yellow
+  let newest = null; ["m1", "m2", "m3", "m4"].forEach(m => { if (st[m]) newest = m; });
+  ["m1", "m2", "m3", "m4"].forEach(m => $(m).setAttribute("fill", m === newest ? "#fbbf24" : "#dbe9f7"));
+
+  const hot = step.hot || [];
+  HOTS.forEach(id => $(id).classList.toggle("hot", hot.includes(id)));
+  CODE.forEach((_, k) => $("hl" + k).classList.toggle("on", code.includes(k)));
+
+  const chipCol = ["#dbe9f7", TEAL, PURPLE, TEAL, "#dbe9f7"];
+  for (let k = 0; k < 5; k++) {
+    const c = $("x" + k);
+    c.classList.toggle("on", k <= ex);
+    c.classList.toggle("now", k === ex && step.ex === k);
+    c.querySelector("rect").style.stroke = k <= ex ? chipCol[k] : "";
+  }
+
+  const g = $("dot0");
+  g.style.display = step.mv ? "" : "none";
+  if (step.mv) {
+    const path = $(step.mv[0]), len = path.getTotalLength(), s = ease(p) * len, head = path.getPointAtLength(s);
+    const hd = g.querySelector(".hd");
+    hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y); hd.setAttribute("fill", step.mv[1]);
+    g.querySelectorAll(".tr").forEach((c, k, all) => {
+      const q = path.getPointAtLength(Math.max(0, s - (all.length - k) * 14));
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("fill", "#ffffff");
+    });
+  }
+}
+
+// ---------- hover cards ----------
+const DETAILS = {
+  "n-start": ["START", "Special entry point", "#dbe9f7",
+    "Where every run begins. You don't write any code for it; you only connect it to your first node.",
+    'graph.add_edge(START, "agent")'],
+  "n-agent": ["agent (node)", "A node = one Python function", TEAL,
+    "Gets the current State, calls the LLM with the tools it may use, and returns what to add to the State.",
+    'round 1 → AI: call get_weather("Chennai")\nround 2 → AI: "Yes, carry an umbrella."'],
+  "n-cond": ["Conditional edge", "A decision point (if / else)", ORANGE,
+    "A small function that looks at the State and returns the name of the next node. tools_condition is a ready-made one: tool call → tools, otherwise → END.",
+    "def route(state):\n    if last_message.tool_calls:\n        return \"tools\"\n    return END"],
+  "n-tools": ["tools (node)", "A ready-made node: ToolNode", PURPLE,
+    "Runs whichever tool the LLM asked for, and adds the tool's result to the State as a message.",
+    'get_weather("Chennai")\n→ "Rain, 80% chance"'],
+  "n-end": ["END", "Special exit point", "#dbe9f7",
+    "When the graph reaches END, the run stops and app.invoke() returns the final State.",
+    'result["messages"][-1].content\n→ "Yes, carry an umbrella. 80% rain."'],
+  "n-ckpt": ["Checkpointer", "Memory and save points", GREEN,
+    "Saves the State after every step under a thread_id. You can continue the chat later, look back at old steps, or pause for a human to approve (human-in-the-loop).",
+    'app = graph.compile(checkpointer=MemorySaver())\nconfig = {"configurable": {"thread_id": "1"}}\n→ 3 checkpoints saved for thread 1'],
+  "p-state": ["State", "The shared notebook", "#fbbf24",
+    "A Python dict that flows through the graph. Each node reads it and returns only the parts it changes. MessagesState keeps a list of chat messages, and new messages are appended, not replaced.",
+    "{ \"messages\": [user, AI, tool, AI] }"],
+  "p-code": ["The code", "LangGraph in about 10 lines", BLUE,
+    "Build: add nodes, add edges, compile. Run: app.invoke(). The highlighted line shows the code for what is happening in the graph right now.",
+    "pip install langgraph langchain-openai"],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("c-out").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < STEPS.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL;
+</script>
+</body>
+</html>

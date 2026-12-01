@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic AI Frameworks — Animated</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1100px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace !important; }
+  .fw .cbx { stroke-width: 2; }
+  .fw.hot .cbx, .fw.hover .cbx { stroke-width: 4.5; filter: url(#glow); }
+  .core.hot rect { stroke-width: 2.5; filter: url(#glow); }
+  .dot { pointer-events: none; }
+  .fw, .std { cursor: help; }
+  #card { position: fixed; display: none; width: min(520px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 13px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg id="svg" viewBox="0 0 2000 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1100" rx="40" fill="#0c2647"/>
+  <text x="1000" y="56" text-anchor="middle" font-size="40" font-weight="700" fill="#ffffff">Agentic AI Frameworks: What to Learn, and in What Order</text>
+  <text id="caption" x="1000" y="96" text-anchor="middle" font-size="22" fill="#7cc4f5">Many frameworks, same building blocks. They differ in how you describe the work: a graph, a team, a workflow or a handoff.</text>
+
+  <!-- ===== building blocks ===== -->
+  <rect x="50" y="118" width="1900" height="86" rx="16" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25"/>
+  <text x="74" y="168" font-size="18" font-weight="700" fill="#ffffff">Every framework gives you:</text>
+  <g id="core" class="core"></g>
+  <text x="1270" y="168" font-size="16" font-weight="700" fill="#ffffff">Shared standards:</text>
+  <g class="std" id="s-mcp"><rect x="1418" y="144" width="232" height="36" rx="18" fill="#3d2410" stroke="#fb923c"/><text x="1534" y="168" text-anchor="middle" font-size="15" fill="#fdba74"><tspan font-weight="700">MCP</tspan>: plug in tools &amp; data</text></g>
+  <g class="std" id="s-a2a"><rect x="1662" y="144" width="270" height="36" rx="18" fill="#3d2410" stroke="#fb923c"/><text x="1797" y="168" text-anchor="middle" font-size="15" fill="#fdba74"><tspan font-weight="700">A2A</tspan>: agents talk to agents</text></g>
+
+  <!-- ===== framework cards (built by script) ===== -->
+  <g id="cards"></g>
+
+  <!-- ===== learning path ===== -->
+  <rect x="50" y="864" width="1080" height="150" rx="16" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25"/>
+  <text x="74" y="898" font-size="19" font-weight="700" fill="#ffffff">Suggested learning path</text>
+  <text x="310" y="898" font-size="14" fill="#a8c7e8">learn the core ideas with LangGraph first, then compare the other styles</text>
+  <line x1="130" y1="944" x2="1050" y2="944" stroke="#3b5f8a" stroke-width="4" stroke-linecap="round"/>
+  <line id="lp-fill" x1="130" y1="944" x2="130" y2="944" stroke="#dbe9f7" stroke-width="4" stroke-linecap="round"/>
+  <g id="lp"></g>
+
+  <!-- ===== also worth knowing ===== -->
+  <rect x="1150" y="864" width="800" height="150" rx="16" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25"/>
+  <text x="1174" y="898" font-size="19" font-weight="700" fill="#ffffff">Also worth knowing</text>
+  <g font-size="14" fill="#dbe9f7" text-anchor="middle">
+    <rect x="1174" y="914" width="172" height="32" rx="16" fill="none" stroke="#5f7fa6"/><text x="1260" y="935">Claude Agent SDK</text>
+    <rect x="1356" y="914" width="120" height="32" rx="16" fill="none" stroke="#5f7fa6"/><text x="1416" y="935">LlamaIndex</text>
+    <rect x="1486" y="914" width="120" height="32" rx="16" fill="none" stroke="#5f7fa6"/><text x="1546" y="935">Pydantic AI</text>
+    <rect x="1616" y="914" width="120" height="32" rx="16" fill="none" stroke="#5f7fa6"/><text x="1676" y="935">smolagents</text>
+    <rect x="1746" y="914" width="180" height="32" rx="16" fill="none" stroke="#5f7fa6"/><text x="1836" y="935">AWS Strands Agents</text>
+  </g>
+  <text x="1174" y="984" font-size="14" font-style="italic" fill="#a8c7e8">This space moves fast: new versions come out every few months, so always check the official docs.</text>
+
+  <text x="50" y="1058" font-size="18" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">Learn the ideas once</tspan> (state, tools, loops, handoffs, memory). Switching frameworks is then mostly new syntax.</text>
+  <text id="hint" x="1950" y="1058" text-anchor="end" font-size="16" font-style="italic" fill="#dbe9f7">Hover a card for code · Space = pause · ← → = step</text>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it is</div><p id="c-what"></p>
+  <div class="lbl" id="c-lbl2">Starter code</div><pre id="c-out"></pre></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function add(parent, html) { const g = document.createElementNS(NS, "g"); g.innerHTML = html; parent.appendChild(g); return g; }
+
+// ---------- building block chips ----------
+const CORE = [["LLM (the brain)", 150], ["Tools", 90], ["State & memory", 150], ["The agent loop", 150], ["Multi-agent", 130], ["Tracing & evals", 150]];
+let cx = 330;
+CORE.forEach(([label, w]) => {
+  add($("core"), `<rect x="${cx}" y="144" width="${w}" height="36" rx="18" fill="#11504d" stroke="#2dd4bf"/>
+    <text x="${cx + w / 2}" y="168" text-anchor="middle" font-size="15" fill="#ccfbf1">${label.replace("&", "&amp;")}</text>`);
+  cx += w + 12;
+});
+
+// ---------- framework data ----------
+const FW = [
+  { name: "LangGraph", by: "by LangChain", col: "#38bdf8", fill: "#123a66",
+    think: "a flowchart you draw in code",
+    learn: ["State · nodes · edges", "conditional routing · persistence"],
+    best: ["Complex, custom agents with loops,", "memory and human approval"],
+    lang: "Python · JavaScript",
+    cap: "1 · LangGraph: you draw the agent as a graph of steps. Full control over loops, branches and saved state. The best first framework for learning the concepts.",
+    mini: `
+      <line x1="68" y1="100" x2="106" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M190 92 H214 V42 H232" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M276 22 V8 H150 V76" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M190 110 H214 V155 H242" fill="none" stroke="#fb923c" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="8" y="85" width="60" height="30" rx="15" fill="#134a7c" stroke="#dbe9f7"/><text x="38" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">START</text>
+      <rect x="110" y="80" width="80" height="40" rx="8" fill="#11504d" stroke="#2dd4bf"/><text x="150" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" class="mono">agent</text>
+      <rect x="236" y="22" width="80" height="40" rx="8" fill="#1a3270" stroke="#a78bfa"/><text x="276" y="47" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" class="mono">tools</text>
+      <rect x="246" y="140" width="60" height="30" rx="15" fill="#134a7c" stroke="#dbe9f7"/><text x="276" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">END</text>
+      <text x="160" y="26" font-size="11" fill="#7dd3fc">↻ loop</text>
+      <text x="8" y="190" font-size="11" fill="#a8c7e8">nodes + edges + shared State</text>
+      <path id="mp0" d="M38 100 H150 H214 V42 H276 V8 H150 V100 H214 V155 H276" fill="none" stroke="none"/>`,
+    paths: [["mp0", 0, 1]],
+    code: 'from langgraph.graph import StateGraph, MessagesState, START, END\n\ngraph = StateGraph(MessagesState)\ngraph.add_node("agent", call_llm)\ngraph.add_edge(START, "agent")\ngraph.add_edge("agent", END)\napp = graph.compile()\napp.invoke({"messages": [("user", "Hi")]})',
+    what: "A low-level library for building stateful agents as graphs: nodes are steps, edges decide what runs next, and a checkpointer saves the State so you can pause, resume or ask a human to approve. Production-ready and very flexible, with more code to write." },
+
+  { name: "CrewAI", by: "by CrewAI Inc.", col: "#fb923c", fill: "#3d2410",
+    think: "hiring a team with job titles",
+    learn: ["Agents · roles · tasks", "crews · flows"],
+    best: ["Quick multi-agent teams for", "research and content pipelines"],
+    lang: "Python",
+    cap: "2 · CrewAI: you describe a team. Each agent gets a role and a goal, tasks are handed out, and the crew works through them together.",
+    mini: `
+      <g font-size="11" text-anchor="middle" fill="#fdba74">
+        <rect x="8" y="12" width="90" height="22" rx="11" fill="#0c2647" stroke="#fb923c"/><text x="53" y="27">task 1</text>
+        <rect x="121" y="12" width="90" height="22" rx="11" fill="#0c2647" stroke="#fb923c"/><text x="166" y="27">task 2</text>
+        <rect x="234" y="12" width="90" height="22" rx="11" fill="#0c2647" stroke="#fb923c"/><text x="279" y="27">task 3</text>
+      </g>
+      <line x1="53" y1="34" x2="53" y2="52" stroke="#fb923c" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="166" y1="34" x2="166" y2="52" stroke="#fb923c" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="279" y1="34" x2="279" y2="52" stroke="#fb923c" stroke-width="1.5" marker-end="url(#ar)"/>
+      <rect x="8" y="56" width="90" height="60" rx="10" fill="#3d2410" stroke="#fb923c"/><text x="53" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Researcher</text><text x="53" y="100" text-anchor="middle" font-size="11" fill="#fdba74">role · goal</text>
+      <rect x="121" y="56" width="90" height="60" rx="10" fill="#3d2410" stroke="#fb923c"/><text x="166" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Writer</text><text x="166" y="100" text-anchor="middle" font-size="11" fill="#fdba74">role · goal</text>
+      <rect x="234" y="56" width="90" height="60" rx="10" fill="#3d2410" stroke="#fb923c"/><text x="279" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Editor</text><text x="279" y="100" text-anchor="middle" font-size="11" fill="#fdba74">role · goal</text>
+      <line x1="98" y1="86" x2="117" y2="86" stroke="#fb923c" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="211" y1="86" x2="230" y2="86" stroke="#fb923c" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="279" y1="116" x2="279" y2="154" stroke="#4ade80" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="234" y="158" width="90" height="28" rx="14" fill="#1b5e3b" stroke="#4ade80"/><text x="279" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="#dcfce7">report ✓</text>
+      <text x="8" y="160" font-size="12" font-weight="600" fill="#fdba74">Crew</text>
+      <text x="8" y="178" font-size="11" fill="#a8c7e8">process: sequential</text>
+      <path id="mp1" d="M53 23 V86 H279 V172" fill="none" stroke="none"/>`,
+    paths: [["mp1", 0, 1]],
+    code: 'from crewai import Agent, Task, Crew, Process\n\nresearcher = Agent(role="Researcher",\n    goal="Find the latest AI trends",\n    backstory="A curious analyst")\ntask = Task(description="List 5 AI trends",\n    expected_output="5 bullet points",\n    agent=researcher)\ncrew = Crew(agents=[researcher], tasks=[task],\n    process=Process.sequential)\ncrew.kickoff()',
+    what: "A high-level framework where you describe agents like team members (role, goal, backstory) and give them tasks. A Crew runs the tasks in order or with a manager agent. Flows add event-driven control for production. Very quick to start." },
+
+  { name: "Google ADK", by: "by Google · Agent Development Kit", col: "#4ade80", fill: "#123d2c",
+    think: "Lego blocks: in order, together, repeat",
+    learn: ["Agent types · tools", "sequential / parallel / loop workflows"],
+    best: ["Gemini and Google Cloud projects,", "multi-agent workflows"],
+    lang: "Python · Java",
+    cap: "3 · Google ADK: ready-made workflow agents run sub-agents in order, at the same time, or in a loop. Built for Gemini and Google Cloud, but works with other models.",
+    mini: `
+      <g font-size="12" font-weight="700" fill="#86efac"><text x="8" y="33">Sequential</text><text x="8" y="104">Parallel</text><text x="8" y="172">Loop</text></g>
+      <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle">
+        <rect x="112" y="16" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="134" y="34">A</text>
+        <rect x="182" y="16" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="204" y="34">B</text>
+        <rect x="252" y="16" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="274" y="34">C</text>
+        <rect x="150" y="72" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="172" y="90">A</text>
+        <rect x="150" y="108" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="172" y="126">B</text>
+        <rect x="252" y="88" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="274" y="106">C</text>
+        <rect x="112" y="155" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="134" y="173">A</text>
+        <rect x="182" y="155" width="44" height="26" rx="6" fill="#123d2c" stroke="#4ade80"/><text x="204" y="173">B</text>
+      </g>
+      <g stroke="#4ade80" stroke-width="1.6" fill="none">
+        <line x1="156" y1="29" x2="178" y2="29" marker-end="url(#ar)"/><line x1="226" y1="29" x2="248" y2="29" marker-end="url(#ar)"/>
+        <path d="M112 103 H130 V85 H146" marker-end="url(#ar)"/><path d="M130 103 V121 H146" marker-end="url(#ar)"/>
+        <path d="M194 85 H222 V101 H248" marker-end="url(#ar)"/><path d="M194 121 H222 V101"/>
+        <line x1="156" y1="168" x2="178" y2="168" marker-end="url(#ar)"/>
+        <path d="M226 168 H240 V194 H134 V185" marker-end="url(#ar)"/>
+      </g>
+      <text x="250" y="172" font-size="11" fill="#86efac">until done</text>
+      <path id="mp2a" d="M112 29 H274" fill="none" stroke="none"/>
+      <path id="mp2b" d="M112 103 H130 V85 H222 V101 H274" fill="none" stroke="none"/>
+      <path id="mp2c" d="M112 168 H240 V194 H134 V168 H204" fill="none" stroke="none"/>`,
+    paths: [["mp2a", 0, 0.3], ["mp2b", 0.33, 0.63], ["mp2c", 0.66, 1]],
+    code: 'from google.adk.agents import LlmAgent, SequentialAgent\n\nresearcher = LlmAgent(name="researcher",\n    model="gemini-2.5-flash",\n    instruction="Find facts about the topic")\nwriter = LlmAgent(name="writer",\n    model="gemini-2.5-flash",\n    instruction="Write a short report")\npipeline = SequentialAgent(name="pipeline",\n    sub_agents=[researcher, writer])',
+    what: "Google's open-source Agent Development Kit. LLM agents do the thinking; workflow agents (Sequential, Parallel, Loop) arrange sub-agents without extra code. Has a built-in dev UI and evaluation, deploys to Vertex AI, and supports MCP and A2A." },
+
+  { name: "OpenAI Agents SDK", by: "by OpenAI", col: "#2dd4bf", fill: "#11504d",
+    think: "a help desk passing you to the right person",
+    learn: ["Tools · handoffs", "guardrails · tracing"],
+    best: ["Fast prototypes on OpenAI models,", "support bots with handoffs"],
+    lang: "Python · TypeScript",
+    cap: "4 · OpenAI Agents SDK: small and simple. Guardrails check the input, the triage agent hands off to the right specialist, and every run is traced.",
+    mini: `
+      <line x1="54" y1="95" x2="88" y2="95" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M188 88 H210 V40 H228" fill="none" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M188 102 H210 V148 H228" fill="none" stroke="#2dd4bf" stroke-width="2" marker-end="url(#ar)"/>
+      <rect x="4" y="80" width="50" height="30" rx="15" fill="#134a7c" stroke="#dbe9f7"/><text x="29" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">user</text>
+      <rect x="64" y="66" width="12" height="58" rx="4" fill="#fb923c"/><text x="70" y="58" text-anchor="middle" font-size="11" fill="#fdba74">guardrail</text>
+      <rect x="92" y="74" width="96" height="42" rx="8" fill="#11504d" stroke="#2dd4bf"/><text x="140" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Triage</text><text x="140" y="109" text-anchor="middle" font-size="11" fill="#9ff0e0">agent</text>
+      <rect x="232" y="20" width="94" height="40" rx="8" fill="#11504d" stroke="#2dd4bf"/><text x="279" y="45" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Billing</text>
+      <rect x="232" y="128" width="94" height="40" rx="8" fill="#11504d" stroke="#2dd4bf"/><text x="279" y="153" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Tech help</text>
+      <text x="216" y="100" font-size="11" fill="#5eead4">handoffs</text>
+      <text x="8" y="182" font-size="11" fill="#a8c7e8">tracing</text>
+      <rect x="56" y="174" width="270" height="12" rx="6" fill="#0c2647" stroke="#3b5f8a"/>
+      <rect id="trf" x="56" y="174" width="0" height="12" rx="6" fill="#2dd4bf"/>
+      <path id="mp3" d="M29 95 H140 H210 V40 H279" fill="none" stroke="none"/>`,
+    paths: [["mp3", 0, 1]],
+    code: 'from agents import Agent, Runner\n\nbilling = Agent(name="Billing",\n    instructions="Help with billing questions")\ntriage = Agent(name="Triage",\n    instructions="Send the user to the right agent",\n    handoffs=[billing])\nresult = Runner.run_sync(triage, "I was charged twice")\nprint(result.final_output)',
+    what: "A lightweight SDK with a few simple pieces: agents with instructions and tools, handoffs between agents, guardrails that check input and output, sessions for memory, and built-in tracing to see every step. It can also work with other model providers." },
+
+  { name: "Microsoft Agent Framework", by: "by Microsoft · AutoGen + Semantic Kernel", col: "#a78bfa", fill: "#1a3270",
+    think: "an enterprise workflow engine for agents",
+    learn: ["Agent workflows", "enterprise integration"],
+    best: [".NET / Azure enterprises,", "governed business workflows"],
+    lang: "Python · .NET (C#)",
+    cap: "5 · Microsoft Agent Framework: AutoGen and Semantic Kernel combined into one, for enterprise agent workflows in Python and .NET on Azure.",
+    mini: `
+      <rect x="10" y="8" width="110" height="26" rx="13" fill="#0c2647" stroke="#a78bfa"/><text x="65" y="26" text-anchor="middle" font-size="12" fill="#d9ccff">AutoGen</text>
+      <rect x="190" y="8" width="132" height="26" rx="13" fill="#0c2647" stroke="#a78bfa"/><text x="256" y="26" text-anchor="middle" font-size="12" fill="#d9ccff">Semantic Kernel</text>
+      <path d="M65 34 V67 H82" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ar)"/>
+      <path d="M256 34 V67 H250" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ar)"/>
+      <rect x="86" y="52" width="160" height="30" rx="8" fill="#1a3270" stroke="#a78bfa"/><text x="166" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">Agent Framework</text>
+      <text x="8" y="104" font-size="11" fill="#a8c7e8">workflow (a graph of steps)</text>
+      <g font-size="12" font-weight="700" fill="#fff" text-anchor="middle">
+        <rect x="8" y="112" width="64" height="28" rx="6" fill="#1a3270" stroke="#a78bfa"/><text x="40" y="131">agent</text>
+        <rect x="92" y="112" width="64" height="28" rx="6" fill="#1a3270" stroke="#a78bfa"/><text x="124" y="131">agent</text>
+        <rect x="176" y="112" width="72" height="28" rx="6" fill="#3d2410" stroke="#fb923c"/><text x="212" y="131">approve</text>
+        <rect x="268" y="112" width="58" height="28" rx="6" fill="#1b5e3b" stroke="#4ade80"/><text x="297" y="131">done</text>
+      </g>
+      <g stroke="#a78bfa" stroke-width="1.6"><line x1="72" y1="126" x2="88" y2="126" marker-end="url(#ar)"/><line x1="156" y1="126" x2="172" y2="126" marker-end="url(#ar)"/><line x1="248" y1="126" x2="264" y2="126" marker-end="url(#ar)"/></g>
+      <g font-size="11" fill="#d9ccff" text-anchor="middle">
+        <rect x="8" y="158" width="136" height="26" rx="13" fill="none" stroke="#a78bfa"/><text x="76" y="175">Azure AI Foundry</text>
+        <rect x="152" y="158" width="80" height="26" rx="13" fill="none" stroke="#a78bfa"/><text x="192" y="175">MCP · A2A</text>
+        <rect x="240" y="158" width="86" height="26" rx="13" fill="none" stroke="#a78bfa"/><text x="283" y="175">telemetry</text>
+      </g>
+      <path id="mp4a" d="M65 21 V67 H166" fill="none" stroke="none"/>
+      <path id="mp4b" d="M256 21 V67 H166" fill="none" stroke="none"/>
+      <path id="mp4c" d="M40 126 H297" fill="none" stroke="none"/>`,
+    paths: [["mp4a", 0, 0.22], ["mp4b", 0.25, 0.47], ["mp4c", 0.5, 1]],
+    code: '# Python (public preview; check the docs for the latest API)\nfrom agent_framework.azure import AzureOpenAIChatClient\nfrom azure.identity import AzureCliCredential\n\nagent = AzureOpenAIChatClient(\n    credential=AzureCliCredential()\n).create_agent(name="HelpDesk",\n    instructions="Help employees with IT issues")\nprint(await agent.run("Reset my VPN password"))',
+    what: "Microsoft's open-source successor to AutoGen and Semantic Kernel. It has agents plus graph-based workflows with checkpointing and human approval, works in Python and .NET, and connects to Azure AI Foundry, MCP, A2A and OpenTelemetry for enterprise use." },
+];
+
+// ---------- build the cards ----------
+const CW = 364, CY = 222;
+FW.forEach((f, k) => {
+  const x0 = 50 + k * 384, bx = x0 + 16, by = 362;
+  const g = add($("cards"), `
+    <rect class="cbx" x="${x0}" y="${CY}" width="${CW}" height="620" rx="16" fill="#0f2f55" stroke="${f.col}"/>
+    <rect x="${x0}" y="${CY}" width="${CW}" height="6" rx="3" fill="${f.col}"/>
+    <circle cx="${x0 + 34}" cy="${CY + 44}" r="19" fill="${f.col}"/>
+    <text x="${x0 + 34}" y="${CY + 51}" text-anchor="middle" font-size="19" font-weight="700" fill="#0c2647">${k + 1}</text>
+    <text x="${x0 + 64}" y="${CY + 44}" font-size="${f.name.length > 18 ? 19 : 22}" font-weight="700" fill="#fff">${f.name}</text>
+    <text x="${x0 + 64}" y="${CY + 66}" font-size="13" fill="#a8c7e8">${f.by}</text>
+    <text x="${x0 + 20}" y="${CY + 102}" font-size="13" fill="#a8c7e8">Think of it as</text>
+    <text x="${x0 + 20}" y="${CY + 126}" font-size="16" font-style="italic" font-weight="600" fill="${f.col}">${f.think}</text>
+    <rect x="${bx}" y="${by}" width="332" height="200" rx="10" fill="#0a1f3a"/>
+    <g transform="translate(${bx},${by})" class="mini">${f.mini}
+      <g class="dot" filter="url(#dotglow)"><circle class="tr" r="3.5" opacity="0.3" fill="#fff"/><circle class="tr" r="5" opacity="0.6" fill="#fff"/><circle class="hd" r="7" fill="${f.col}"/></g>
+    </g>
+    <text x="${x0 + 20}" y="${CY + 380}" font-size="13" fill="#a8c7e8">What to learn</text>
+    <text x="${x0 + 20}" y="${CY + 404}" font-size="16" font-weight="600" fill="#fff">${f.learn[0]}</text>
+    <text x="${x0 + 20}" y="${CY + 426}" font-size="16" font-weight="600" fill="#fff">${f.learn[1]}</text>
+    <text x="${x0 + 20}" y="${CY + 466}" font-size="13" fill="#a8c7e8">Best for</text>
+    <text x="${x0 + 20}" y="${CY + 490}" font-size="15" fill="#dbe9f7">${f.best[0]}</text>
+    <text x="${x0 + 20}" y="${CY + 512}" font-size="15" fill="#dbe9f7">${f.best[1]}</text>
+    <text x="${x0 + 20}" y="${CY + 552}" font-size="13" fill="#a8c7e8">Languages</text>
+    <text x="${x0 + 20}" y="${CY + 578}" font-size="16" font-weight="600" fill="${f.col}" class="mono">${f.lang}</text>`);
+  g.setAttribute("id", "f" + k); g.setAttribute("class", "fw");
+  f.g = g;
+  // learning path stop
+  const sx = 130 + k * 230;
+  add($("lp"), `<circle id="lpc${k}" cx="${sx}" cy="944" r="20" fill="#0c2647" stroke="${f.col}" stroke-width="3"/>
+    <text id="lpn${k}" x="${sx}" y="951" text-anchor="middle" font-size="17" font-weight="700" fill="${f.col}">${k + 1}</text>
+    <text x="${sx}" y="992" text-anchor="middle" font-size="14" fill="#dbe9f7">${f.name.replace("Microsoft Agent Framework", "MS Agent Framework").replace("OpenAI Agents SDK", "OpenAI Agents")}</text>`);
+});
+
+// ---------- the story ----------
+const STEPS = [{ d: 5.5, core: true }];
+FW.forEach((f, k) => STEPS.push({ d: 9.5, active: k, cap: f.cap }));
+STEPS.push({ d: 7.5, all: true, cap: "Learn the ideas once: state, tools, loops, handoffs, memory. After that, switching frameworks is mostly new syntax." });
+const STARTS = []; let acc = 0;
+STEPS.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const defCap = $("caption").textContent;
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < STEPS.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+
+function placeMini(k, p, show) {
+  const f = FW[k], dot = f.g.querySelector(".dot");
+  let seg = null;
+  f.paths.forEach(([id, a, b]) => { if (p >= a && p <= b) seg = [id, (p - a) / (b - a)]; });
+  dot.style.display = show && seg ? "" : "none";
+  if (k === 3) $("trf").setAttribute("width", show ? Math.min(1, p * 1.05) * 270 : 0);
+  if (!show || !seg) return;
+  const path = $(seg[0]), len = path.getTotalLength(), s = ease(seg[1]) * len, head = path.getPointAtLength(s);
+  const hd = dot.querySelector(".hd"); hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y);
+  dot.querySelectorAll(".tr").forEach((c, j, all) => {
+    const q = path.getPointAtLength(Math.max(0, s - (all.length - j) * 9));
+    c.setAttribute("cx", q.x); c.setAttribute("cy", q.y);
+  });
+}
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = STEPS[i], local = t - STARTS[i];
+  $("caption").textContent = step.cap || defCap;
+  $("core").classList.toggle("hot", !!step.core);
+  let reached = -1;
+  FW.forEach((f, k) => {
+    const active = step.active === k;
+    f.g.style.opacity = step.active === undefined || active ? 1 : 0.35;
+    f.g.classList.toggle("hot", active);
+    // the mini diagram plays twice while its card is active, and keeps looping at the end
+    let p = null;
+    if (active) p = Math.min(1, ((local / step.d) * 2) % 1.0001);
+    if (step.all) p = ((local + k * 0.6) / 3.2) % 1;
+    placeMini(k, p === null ? 0 : p, p !== null);
+    if (step.active !== undefined && k <= step.active) reached = k;
+    if (step.all) reached = 4;
+  });
+  FW.forEach((f, k) => {
+    $("lpc" + k).setAttribute("fill", k <= reached ? f.col : "#0c2647");
+    $("lpn" + k).setAttribute("fill", k <= reached ? "#0c2647" : f.col);
+    $("lpc" + k).setAttribute("r", step.active === k ? 24 : 20);
+  });
+  $("lp-fill").setAttribute("x2", reached < 0 ? 130 : 130 + reached * 230);
+}
+
+// ---------- hover cards ----------
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+function hoverable(g, title, sec, col, what, out, lbl2) {
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = title; $("c-title").style.color = col; $("c-sec").textContent = sec;
+    $("c-what").textContent = what; $("c-out").textContent = out; $("c-lbl2").textContent = lbl2 || "Starter code";
+    card.style.borderColor = col; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+}
+FW.forEach((f, k) => hoverable(f.g, `${k + 1} · ${f.name}`, `${f.by} · ${f.lang}`, f.col, f.what, f.code));
+hoverable($("s-mcp"), "MCP · Model Context Protocol", "An open standard, started by Anthropic", "#fb923c",
+  "One standard way to connect an agent to tools and data (files, databases, GitHub, Slack…). Build a tool server once, and any framework that speaks MCP can use it.",
+  "agent  ──MCP──▶  GitHub server\n       ──MCP──▶  Database server\n       ──MCP──▶  Slack server", "Picture it");
+hoverable($("s-a2a"), "A2A · Agent2Agent protocol", "An open standard, started by Google", "#fb923c",
+  "A standard way for agents to talk to other agents, even if they were built with different frameworks or by different companies.",
+  "CrewAI agent  ──A2A──▶  ADK agent\n(asks for help, gets a result back)", "Picture it");
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < STEPS.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL; window.STARTS = STARTS;
+</script>
+</body>
+</html>

@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How an Agent Uses RAG Memory — Animated</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1090px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace !important; }
+  .bx { stroke-width: 2.5; }
+  .hot > .bx, .hover > .bx { stroke-width: 5; filter: url(#glow); }
+  #a-task.hot > .bx, #a-task.hover > .bx { fill: #1d5f99; }
+  #a-brain.hot > .bx, #a-brain.hover > .bx { fill: #146b65; }
+  #a-ctx.hot > .bx, #a-ctx.hover > .bx { fill: #0f4d49; }
+  #a-store.hot > .bx, #a-store.hover > .bx { fill: #123d2c; }
+  .tl.hot > .bx, .tl.hover > .bx { fill: #2a3f8f; }
+  #a-ans.hot > .bx, #a-ans.hover > .bx { fill: #1f7a49; }
+  #a-embed.hot > .bx, #a-embed.hover > .bx { fill: #5a531c; }
+  .mrect { fill: #0f2f55; stroke: #3b5f8a; stroke-width: 1.2; }
+  .mcard.hit .mrect { fill: #14532d; stroke: #4ade80; stroke-width: 2.5; }
+  .mcard.miss { opacity: 0.35; }
+  .mcard.new .mrect { stroke: #fbbf24; stroke-width: 2.5; }
+  .mcard.hit.new .mrect { stroke: #4ade80; }
+  .ctxl.old { opacity: 0.3; }
+  .dot { pointer-events: none; }
+  g[id^="a-"] { cursor: help; }
+  #card { position: fixed; display: none; width: min(470px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 14px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1090" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="mw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#dbe9f7" stroke-width="1.6"/></marker>
+    <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#4ade80" stroke-width="1.6"/></marker>
+    <marker id="my" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#fbbf24" stroke-width="1.6"/></marker>
+    <marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#a78bfa" stroke-width="1.6"/></marker>
+    <marker id="mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#2dd4bf" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1090" rx="40" fill="#0c2647"/>
+  <text x="1000" y="56" text-anchor="middle" font-size="40" font-weight="700" fill="#ffffff">How an Agent Uses RAG Memory While It Works</text>
+  <text id="caption" x="1000" y="96" text-anchor="middle" font-size="22" fill="#7cc4f5">An agent has two memories: short-term (what it sees right now) and long-term (a vector database it searches with RAG).</text>
+
+  <!-- ================= connectors ================= -->
+  <line x1="280" y1="310" x2="326" y2="310" stroke="#dbe9f7" stroke-width="2.5" marker-end="url(#mw)"/>
+  <line x1="330" y1="690" x2="284" y2="690" stroke="#4ade80" stroke-width="2.5" marker-end="url(#mg)"/>
+
+  <line x1="834" y1="230" x2="1246" y2="230" stroke="#4ade80" stroke-width="2.5" marker-end="url(#mg)"/>
+  <text x="1040" y="216" text-anchor="middle" font-size="16" font-weight="600" fill="#86efac">1 · Recall: search memory by meaning</text>
+  <line x1="1246" y1="300" x2="834" y2="300" stroke="#4ade80" stroke-width="2.5" marker-end="url(#mg)"/>
+  <text x="1040" y="328" text-anchor="middle" font-size="16" font-weight="600" fill="#86efac">2 · Matching memories come back</text>
+  <line x1="834" y1="440" x2="1246" y2="440" stroke="#fbbf24" stroke-width="2.5" marker-end="url(#my)"/>
+  <text x="1040" y="404" text-anchor="middle" font-size="16" font-weight="600" fill="#fde68a">5 · Remember: save what is new</text>
+  <line x1="834" y1="608" x2="1246" y2="608" stroke="#a78bfa" stroke-width="2.5" marker-start="url(#mp)" marker-end="url(#mp)"/>
+  <line x1="834" y1="698" x2="1246" y2="698" stroke="#a78bfa" stroke-width="2.5" marker-start="url(#mp)" marker-end="url(#mp)"/>
+  <line x1="834" y1="788" x2="1246" y2="788" stroke="#a78bfa" stroke-width="2.5" marker-start="url(#mp)" marker-end="url(#mp)"/>
+  <text x="1040" y="594" text-anchor="middle" font-size="16" font-weight="600" fill="#c4b5fd">3 · Act and observe</text>
+
+  <g id="a-embed">
+    <rect class="bx" x="960" y="422" width="160" height="36" rx="18" fill="#3d3a1a" stroke="#fbbf24" stroke-width="1.5"/>
+    <text x="1040" y="446" text-anchor="middle" font-size="15" font-weight="700" fill="#fde68a">embed + save</text>
+  </g>
+
+  <!-- ================= task / answer ================= -->
+  <g id="a-task">
+    <rect class="bx" x="50" y="200" width="230" height="220" rx="14" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="165" y="245" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">Your task</text>
+    <text x="165" y="290" text-anchor="middle" font-size="16" font-style="italic" fill="#dbe9f7">"Book a team</text>
+    <text x="165" y="314" text-anchor="middle" font-size="16" font-style="italic" fill="#dbe9f7">lunch for Friday."</text>
+    <text x="165" y="370" text-anchor="middle" font-size="13" fill="#a8c7e8">no details given:</text>
+    <text x="165" y="390" text-anchor="middle" font-size="13" fill="#a8c7e8">who? what food? budget?</text>
+  </g>
+  <g id="a-ans">
+    <rect class="bx" x="50" y="560" width="230" height="260" rx="14" fill="#1b5e3b" stroke="#4ade80"/>
+    <text x="165" y="600" text-anchor="middle" font-size="24" font-weight="700" fill="#fff">4 · Done</text>
+    <text id="an-1" x="165" y="640" text-anchor="middle" font-size="15" fill="#dcfce7">the result for you</text>
+    <text id="an-2" x="165" y="664" text-anchor="middle" font-size="15" fill="#dcfce7"></text>
+    <text id="an-3" x="165" y="688" text-anchor="middle" font-size="15" fill="#dcfce7"></text>
+    <text id="an-4" x="165" y="712" text-anchor="middle" font-size="15" fill="#dcfce7"></text>
+    <text id="an-5" x="165" y="736" text-anchor="middle" font-size="15" fill="#dcfce7"></text>
+    <text id="an-6" x="165" y="770" text-anchor="middle" font-size="15" font-weight="600" fill="#86efac"></text>
+  </g>
+
+  <!-- ================= agent ================= -->
+  <g id="a-brain">
+    <rect class="bx" x="330" y="130" width="500" height="710" rx="18" fill="#11504d" stroke="#2dd4bf"/>
+    <text x="580" y="172" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">Agent</text>
+    <text x="580" y="198" text-anchor="middle" font-size="15" fill="#9ff0e0">the LLM brain: Think → Act → Observe</text>
+    <text id="th-1" x="580" y="242" text-anchor="middle" font-size="16" font-style="italic" fill="#fbbf24"></text>
+    <text id="th-2" x="580" y="266" text-anchor="middle" font-size="16" font-style="italic" fill="#fbbf24"></text>
+    <text id="th-l" x="580" y="300" text-anchor="middle" font-size="13" fill="#9ff0e0"></text>
+  </g>
+  <g id="a-ctx">
+    <rect class="bx" x="350" y="330" width="460" height="490" rx="12" fill="#0c3a38" stroke="#2dd4bf" stroke-width="1.5"/>
+    <text x="372" y="362" font-size="20" font-weight="700" fill="#fff">Short-term memory</text>
+    <text x="372" y="384" font-size="14" fill="#9ff0e0">the context window: what the LLM sees right now</text>
+    <g font-size="15" fill="#e6eef7">
+      <g class="ctxl" id="l1"><text x="372" y="424" font-size="13" fill="#dbe9f7" class="mono" id="c1t"></text><text x="450" y="424" id="c1"></text></g>
+      <g class="ctxl" id="l2"><text x="372" y="462" font-size="13" fill="#4ade80" class="mono" id="c2t"></text><text x="450" y="462" id="c2"></text></g>
+      <g class="ctxl" id="l3"><text x="372" y="500" font-size="13" fill="#4ade80" class="mono" id="c3t"></text><text x="450" y="500" id="c3"></text></g>
+      <g class="ctxl" id="l4"><text x="372" y="538" font-size="13" fill="#4ade80" class="mono" id="c4t"></text><text x="450" y="538" id="c4"></text></g>
+      <g class="ctxl" id="l5"><text x="372" y="576" font-size="13" fill="#4ade80" class="mono" id="c5t"></text><text x="450" y="576" id="c5"></text></g>
+      <g class="ctxl" id="l6"><text x="372" y="634" font-size="13" fill="#c4b5fd" class="mono" id="c6t"></text><text x="450" y="634" id="c6"></text></g>
+      <g class="ctxl" id="l7"><text x="372" y="672" font-size="13" fill="#c4b5fd" class="mono" id="c7t"></text><text x="450" y="672" id="c7"></text></g>
+      <g class="ctxl" id="l8"><text x="372" y="710" font-size="13" fill="#c4b5fd" class="mono" id="c8t"></text><text x="450" y="710" id="c8"></text></g>
+    </g>
+    <text id="ctx-note" x="580" y="796" text-anchor="middle" font-size="14" font-style="italic" fill="#9ff0e0">fills up while the agent works</text>
+  </g>
+
+  <!-- ================= long-term memory ================= -->
+  <g id="a-store">
+    <rect class="bx" x="1250" y="130" width="700" height="360" rx="18" fill="#0e2e25" stroke="#4ade80"/>
+    <text x="1272" y="166" font-size="22" font-weight="700" fill="#4ade80">Long-term memory</text>
+    <text x="1497" y="166" font-size="15" fill="#bbf7d0">vector DB · saved as embeddings · searched by meaning</text>
+    <text id="mq" x="1272" y="206" font-size="15" fill="#fbbf24" class="mono"></text>
+    <text id="mq2" x="1928" y="206" text-anchor="end" font-size="13" fill="#bbf7d0"></text>
+    <g class="mcard" id="mc1"><rect class="mrect" x="1270" y="222" width="660" height="36" rx="8"/>
+      <rect x="1280" y="229" width="96" height="22" rx="11" fill="#2dd4bf" fill-opacity="0.2"/><text x="1328" y="245" text-anchor="middle" font-size="12" font-weight="600" fill="#5eead4">Fact</text>
+      <text x="1392" y="246" font-size="15" fill="#e6eef7">Team has 6 members</text><text id="ms1" x="1918" y="246" text-anchor="end" font-size="14" font-weight="700" fill="#4ade80"></text></g>
+    <g class="mcard" id="mc2"><rect class="mrect" x="1270" y="264" width="660" height="36" rx="8"/>
+      <rect x="1280" y="271" width="96" height="22" rx="11" fill="#2dd4bf" fill-opacity="0.2"/><text x="1328" y="287" text-anchor="middle" font-size="12" font-weight="600" fill="#5eead4">Fact</text>
+      <text x="1392" y="288" font-size="15" fill="#e6eef7">Priya is vegetarian; Arun avoids spicy food</text><text id="ms2" x="1918" y="288" text-anchor="end" font-size="14" font-weight="700" fill="#4ade80"></text></g>
+    <g class="mcard" id="mc3"><rect class="mrect" x="1270" y="306" width="660" height="36" rx="8"/>
+      <rect x="1280" y="313" width="96" height="22" rx="11" fill="#fb923c" fill-opacity="0.2"/><text x="1328" y="329" text-anchor="middle" font-size="12" font-weight="600" fill="#fdba74">Past event</text>
+      <text x="1392" y="330" font-size="15" fill="#e6eef7">Oct: lunch at Saravana Bhavan, the team loved it</text><text id="ms3" x="1918" y="330" text-anchor="end" font-size="14" font-weight="700" fill="#4ade80"></text></g>
+    <g class="mcard" id="mc4"><rect class="mrect" x="1270" y="348" width="660" height="36" rx="8"/>
+      <rect x="1280" y="355" width="96" height="22" rx="11" fill="#38bdf8" fill-opacity="0.2"/><text x="1328" y="371" text-anchor="middle" font-size="12" font-weight="600" fill="#7dd3fc">Document</text>
+      <text x="1392" y="372" font-size="15" fill="#e6eef7">Policy: team lunch budget is ₹500 per person</text><text id="ms4" x="1918" y="372" text-anchor="end" font-size="14" font-weight="700" fill="#4ade80"></text></g>
+    <g class="mcard" id="mc5"><rect class="mrect" x="1270" y="390" width="660" height="36" rx="8"/>
+      <rect x="1280" y="397" width="96" height="22" rx="11" fill="#fb923c" fill-opacity="0.2"/><text x="1328" y="413" text-anchor="middle" font-size="12" font-weight="600" fill="#fdba74">Past event</text>
+      <text x="1392" y="414" font-size="15" fill="#e6eef7">Sep: laptop refresh request approved</text><text id="ms5" x="1918" y="414" text-anchor="end" font-size="14" font-weight="700" fill="#f87171"></text></g>
+    <g class="mcard" id="mc6" style="display:none"><rect class="mrect" x="1270" y="432" width="660" height="36" rx="8"/>
+      <rect x="1280" y="439" width="96" height="22" rx="11" fill="#fb923c" fill-opacity="0.2"/><text x="1328" y="455" text-anchor="middle" font-size="12" font-weight="600" fill="#fdba74">Past event</text>
+      <text x="1392" y="456" font-size="15" fill="#e6eef7">Dec: lunch booked at Saravana Bhavan, Fri 1 pm</text>
+      <text id="ms6" x="1918" y="456" text-anchor="end" font-size="14" font-weight="700" fill="#fbbf24">NEW</text></g>
+  </g>
+
+  <!-- ================= tools ================= -->
+  <rect x="1250" y="520" width="700" height="320" rx="18" fill="#0f2f55" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.5"/>
+  <text x="1272" y="556" font-size="22" font-weight="700" fill="#a78bfa">Tools</text>
+  <text x="1346" y="556" font-size="15" fill="#d9ccff">the agent's hands</text>
+  <g id="a-t1" class="tl">
+    <rect class="bx" x="1270" y="575" width="660" height="66" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="1290" y="603" font-size="17" font-weight="700" fill="#fff" class="mono">search_restaurants()</text>
+    <text x="1290" y="627" font-size="13" fill="#c4b5fd">Places API · reads data</text>
+    <text id="t1-r" x="1912" y="614" text-anchor="end" font-size="15" font-weight="600" fill="#4ade80"></text>
+  </g>
+  <g id="a-t2" class="tl">
+    <rect class="bx" x="1270" y="665" width="660" height="66" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="1290" y="693" font-size="17" font-weight="700" fill="#fff" class="mono">book_table()</text>
+    <text x="1290" y="717" font-size="13" fill="#fdba74">Booking system · makes a change</text>
+    <text id="t2-r" x="1912" y="704" text-anchor="end" font-size="15" font-weight="600" fill="#4ade80"></text>
+  </g>
+  <g id="a-t3" class="tl">
+    <rect class="bx" x="1270" y="755" width="660" height="66" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="1290" y="783" font-size="17" font-weight="700" fill="#fff" class="mono">send_invite()</text>
+    <text x="1290" y="807" font-size="13" fill="#fdba74">Calendar · takes an action</text>
+    <text id="t3-r" x="1912" y="794" text-anchor="end" font-size="15" font-weight="600" fill="#4ade80"></text>
+  </g>
+
+  <!-- ================= concept cards ================= -->
+  <g font-size="15" fill="#dbe9f7">
+    <rect x="50" y="870" width="460" height="130" rx="12" fill="#0f2f55" stroke="#2dd4bf" stroke-opacity="0.5"/>
+    <text x="72" y="905" font-size="19" font-weight="700" fill="#2dd4bf">Short-term memory</text>
+    <text x="72" y="936">The context window for this task only.</text><text x="72" y="958">Like your desk: cleared when the job ends.</text>
+
+    <rect x="530" y="870" width="460" height="130" rx="12" fill="#0f2f55" stroke="#4ade80" stroke-opacity="0.5"/>
+    <text x="552" y="905" font-size="19" font-weight="700" fill="#4ade80">Long-term memory</text>
+    <text x="552" y="936">A vector database kept across tasks.</text><text x="552" y="958">Like your notebook: facts, past events, docs.</text>
+
+    <rect x="1010" y="870" width="460" height="130" rx="12" fill="#0f2f55" stroke="#4ade80" stroke-opacity="0.5"/>
+    <text x="1032" y="905" font-size="19" font-weight="700" fill="#4ade80">Recall = RAG on memory</text>
+    <text x="1032" y="936">Search by meaning, take the top matches,</text><text x="1032" y="958">and put them into short-term memory.</text>
+
+    <rect x="1490" y="870" width="460" height="130" rx="12" fill="#0f2f55" stroke="#fbbf24" stroke-opacity="0.5"/>
+    <text x="1512" y="905" font-size="19" font-weight="700" fill="#fbbf24">Write-back</text>
+    <text x="1512" y="936">After the task, save a short summary of</text><text x="1512" y="958">what is new. Next time it already knows.</text>
+  </g>
+  <text x="50" y="1050" font-size="18" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">RAG on documents</tspan> answers questions.  <tspan dx="20" font-weight="700" fill="#fff">RAG on memory</tspan> lets the agent remember you, and get better every time.</text>
+  <text id="hint" x="1950" y="1050" text-anchor="end" font-size="16" font-style="italic" fill="#dbe9f7">Hover a box for details · Space = pause · ← → = step</text>
+
+  <!-- ================= motion paths ================= -->
+  <g fill="none" stroke="none">
+    <path id="p-ta" d="M200 310 H470"/>
+    <path id="p-rec" d="M760 230 H1400"/>
+    <path id="p-ret" d="M1400 300 H760"/>
+    <path id="t1o" d="M790 608 H1420"/><path id="t1b" d="M1420 608 H790"/>
+    <path id="t2o" d="M790 698 H1420"/><path id="t2b" d="M1420 698 H790"/>
+    <path id="t3o" d="M790 788 H1420"/><path id="t3b" d="M1420 788 H790"/>
+    <path id="p-ans" d="M350 690 H165"/>
+    <path id="p-wr" d="M760 440 H1400"/>
+  </g>
+  <g id="dot0" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What happens</div><p id="c-what"></p>
+  <div class="lbl">In this example</div><pre id="c-out"></pre></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const WHITE = "#dbe9f7", TEAL = "#2dd4bf", PURPLE = "#a78bfa", GREEN = "#4ade80", YELLOW = "#fbbf24";
+
+const DEFAULT = {
+  "th-1": "", "th-2": "", "th-l": "", "mq": "", "mq2": "",
+  "t1-r": "", "t2-r": "", "t3-r": "",
+  "an-1": "the result for you", "an-2": "", "an-3": "", "an-4": "", "an-5": "", "an-6": "",
+  "ctx-note": "fills up while the agent works",
+};
+for (let k = 1; k <= 8; k++) { DEFAULT["c" + k] = ""; DEFAULT["c" + k + "t"] = ""; }
+
+// mem: { hit: [...], miss: [...], scores: {n: "0.92"}, show6: bool, new6: bool }
+const STEPS = [
+  { d: 4.5 },
+  { d: 3.2, hot: ["a-task"], cap: "Your task: \"Book a team lunch for Friday.\" Who is coming? What food? What budget? The task doesn't say.",
+    st: { c1t: "task", c1: "Book a team lunch for Friday" } },
+  { d: 1.2, mv: ["p-ta", WHITE] },
+  { d: 3.0, hot: ["a-brain"], cap: "Think: before acting, the agent checks what it already knows.",
+    st: { "th-1": "\"What do I know about this", "th-2": "team and their lunches?\"" } },
+  { d: 1.6, mv: ["p-rec", GREEN], cap: "1 · Recall: the question becomes an embedding and is searched in long-term memory (this is RAG).",
+    st: { mq: "query: \"team lunch preferences\"" } },
+  { d: 3.8, hot: ["a-store"], cap: "Top matches by meaning: 4 useful memories. The laptop note scores low, so it is ignored.",
+    mem: { hit: [1, 2, 3, 4], miss: [5], scores: { 1: "0.89", 2: "0.92", 3: "0.87", 4: "0.84", 5: "0.12" } },
+    st: { mq2: "top_k = 4" } },
+  { d: 1.6, mv: ["p-ret", GREEN] },
+  { d: 3.8, hot: ["a-ctx"], cap: "2 · The memories are copied into short-term memory, so the LLM can actually see them while it plans.",
+    st: { c2t: "memory", c2: "6 people in the team", c3t: "memory", c3: "Priya veg · Arun no spicy",
+          c4t: "memory", c4: "the team loved Saravana Bhavan", c5t: "memory", c5: "budget ₹500 per person" } },
+  { d: 3.4, hot: ["a-brain"], cap: "Think: now the plan is personal. Veg-friendly, mild, within budget, a place the team already likes.",
+    st: { "th-1": "\"Veg-friendly, not spicy, ≤ ₹500,", "th-2": "for 6. Try the place they loved.\"", "th-l": "loop 1" } },
+  { d: 1.2, mv: ["t1o", PURPLE], cap: "3 · Act: it calls tools, using what it remembered as the inputs." },
+  { d: 2.6, hot: ["a-t1"], st: { "t1-r": "→ 2 veg-friendly places ✓", c6t: "tool", c6: "Saravana Bhavan is free on Fri" },
+    cap: "search_restaurants(veg_friendly=True, near=office) finds that Saravana Bhavan is available." },
+  { d: 1.2, mv: ["t1b", PURPLE] },
+  { d: 1.2, mv: ["t2o", PURPLE], st: { "th-1": "\"Book it: Friday 1 pm,", "th-2": "6 seats.\"", "th-l": "loop 2" } },
+  { d: 2.6, hot: ["a-t2"], st: { "t2-r": "→ Fri 1 pm, 6 seats ✓", c7t: "tool", c7: "table booked, Fri 1 pm, 6 seats" },
+    cap: "book_table() books for exactly 6 people, a number that came from memory, not from your task." },
+  { d: 1.2, mv: ["t2b", PURPLE] },
+  { d: 1.2, mv: ["t3o", PURPLE], st: { "th-1": "\"Tell the team.\"", "th-2": "", "th-l": "loop 3" } },
+  { d: 2.6, hot: ["a-t3"], st: { "t3-r": "→ sent to 6 people ✓", c8t: "tool", c8: "invite sent to the team" },
+    cap: "send_invite() sends the calendar invite to the whole team." },
+  { d: 1.2, mv: ["t3b", PURPLE] },
+  { d: 1.5, mv: ["p-ans", GREEN], st: { "th-1": "\"All done.\"", "th-2": "", "th-l": "3 loops · stop" } },
+  { d: 4.0, hot: ["a-ans"], cap: "4 · Done, using facts the agent remembered instead of guessing or asking you 5 questions.",
+    st: { "an-1": "Lunch booked at", "an-2": "Saravana Bhavan,", "an-3": "Fri 1 pm, 6 seats.", "an-4": "Veg-friendly, within",
+          "an-5": "the ₹500 budget.", "an-6": "Invite sent ✓" } },
+  { d: 2.0, mv: ["p-wr", YELLOW], hot: ["a-embed"],
+    cap: "5 · Remember: the agent writes a one-line summary of what is new, turns it into an embedding, and saves it." },
+  { d: 4.0, hot: ["a-store"], cap: "Saved. Short-term memory is cleared after the task, but this new fact stays in long-term memory.",
+    mem: { show6: true, new6: true }, st: { mq: "", mq2: "", "ctx-note": "↺ cleared after the task (only key facts are kept)" }, clearCtx: true },
+  { d: 5.5, hot: ["a-store"], cap: "Next month: \"Book lunch again.\" The agent recalls last time instantly. It gets better the more you use it.",
+    mem: { show6: true, hit: [6, 2], miss: [5], scores: { 6: "0.95", 2: "0.90", 5: "0.10" } },
+    st: { mq: "query: \"book team lunch again\"", mq2: "next time" }, clearCtx: true },
+];
+const STARTS = []; let acc = 0;
+STEPS.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const HOTS = ["a-task", "a-brain", "a-ctx", "a-store", "a-t1", "a-t2", "a-t3", "a-ans", "a-embed"];
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < STEPS.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+const defCap = $("caption").textContent;
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = STEPS[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+
+  const st = { ...DEFAULT }; let cap = defCap, mem = null;
+  for (let k = 0; k <= i; k++) {
+    Object.assign(st, STEPS[k].st || {});
+    if (STEPS[k].cap) cap = STEPS[k].cap;
+    if (STEPS[k].mem) mem = STEPS[k].mem;
+  }
+  $("caption").textContent = cap;
+  Object.entries(st).forEach(([id, v]) => { $(id).textContent = v; });
+
+  // memory cards
+  for (let n = 1; n <= 6; n++) {
+    const c = $("mc" + n);
+    const hit = !!(mem && mem.hit && mem.hit.includes(n));
+    const miss = !!(mem && mem.miss && mem.miss.includes(n));
+    c.classList.toggle("hit", hit); c.classList.toggle("miss", miss);
+    if (n < 6) $("ms" + n).textContent = mem && mem.scores && mem.scores[n] ? mem.scores[n] : "";
+  }
+  const show6 = !!(mem && mem.show6);
+  $("mc6").style.display = show6 ? "" : "none";
+  $("mc6").classList.toggle("new", show6);
+  $("ms6").textContent = mem && mem.scores && mem.scores[6] ? mem.scores[6] : "NEW";
+  $("ms6").setAttribute("fill", mem && mem.scores && mem.scores[6] ? "#4ade80" : "#fbbf24");
+
+  // short-term memory cleared at the end
+  for (let k = 1; k <= 8; k++) $("l" + k).classList.toggle("old", !!step.clearCtx);
+
+  const hot = step.hot || [];
+  HOTS.forEach(id => $(id).classList.toggle("hot", hot.includes(id)));
+
+  const g = $("dot0");
+  g.style.display = step.mv ? "" : "none";
+  if (step.mv) {
+    const path = $(step.mv[0]), len = path.getTotalLength(), s = ease(p) * len, head = path.getPointAtLength(s);
+    const hd = g.querySelector(".hd");
+    hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y); hd.setAttribute("fill", step.mv[1]);
+    g.querySelectorAll(".tr").forEach((c, k, all) => {
+      const q = path.getPointAtLength(Math.max(0, s - (all.length - k) * 14));
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("fill", "#ffffff");
+    });
+  }
+}
+
+// ---------- hover cards ----------
+const DETAILS = {
+  "a-task": ["Your task", "Input", WHITE,
+    "A short instruction with missing details. A person would know the details from experience. The agent has to remember them.",
+    '"Book a team lunch for Friday."\n(missing: team size, food, budget)'],
+  "a-brain": ["Agent (LLM brain)", "Think → Act → Observe", TEAL,
+    "Decides what to do next. Before acting it can call recall_memory() like any other tool, or the framework can recall memory automatically before every turn.",
+    "loop 0: recall memory\nloop 1: search_restaurants()\nloop 2: book_table()\nloop 3: send_invite()\nthen  : save memory, stop"],
+  "a-ctx": ["Short-term memory", "The context window", TEAL,
+    "Everything the LLM can see on this turn: the task, recalled memories and tool results. It is limited in size (tokens) and only lasts for this task or conversation.",
+    "task   : Book a team lunch…\nmemory : 4 recalled facts\ntool   : 3 results\n→ about 600 tokens"],
+  "a-store": ["Long-term memory", "A vector database used for RAG", GREEN,
+    "Memories are saved as text plus an embedding (a vector). Recall is RAG: embed the query, find the closest vectors (top-k), and return their text. Common types: facts (semantic), past events (episodic) and documents. Tools: LangGraph Store, Mem0, Letta, Chroma, pgvector.",
+    'search(query="team lunch preferences",\n       top_k=4, filter={"team": "A"})\n→ 4 hits (scores 0.84 – 0.92)\n  laptop note 0.12 → ignored'],
+  "a-embed": ["Embed + save", "Write-back", YELLOW,
+    "The agent (or a background job) writes a short summary of what is worth remembering, embeds it, and stores it. Good systems avoid duplicates, update old facts, and never store secrets or personal data without consent.",
+    'memory.add(\n  "Dec: lunch booked at Saravana Bhavan,\n   Fri 1 pm, 6 people",\n  type="past_event")'],
+  "a-t1": ["search_restaurants()", "Tool · reads data", PURPLE,
+    "The recalled memories become the tool's inputs: veg-friendly, near the office, for 6 people.",
+    'search_restaurants(veg_friendly=True,\n  near="office", party=6)\n→ Saravana Bhavan, Annapoorna'],
+  "a-t2": ["book_table()", "Tool · makes a change", "#fb923c",
+    "Books the table. The party size (6) came from long-term memory, not from the task.",
+    'book_table("Saravana Bhavan",\n  "Fri 1 pm", seats=6)\n→ booked ✓'],
+  "a-t3": ["send_invite()", "Tool · takes an action", "#fb923c",
+    "Sends a calendar invite to the team members stored in memory.",
+    'send_invite(team="A", when="Fri 1 pm")\n→ sent to 6 people ✓'],
+  "a-ans": ["Done", "Output", GREEN,
+    "A complete result without asking you anything extra, because the agent remembered the details.",
+    "Lunch booked: Saravana Bhavan,\nFri 1 pm, 6 seats, veg-friendly,\nwithin the ₹500 budget. Invite sent."],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("c-out").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < STEPS.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL; window.STARTS = STARTS;
+</script>
+</body>
+</html>

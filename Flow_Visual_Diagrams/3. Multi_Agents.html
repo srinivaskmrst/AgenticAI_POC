@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Multi-Agent AI — Animated</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 900px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .bx { stroke-width: 2.5; }
+  .hot > .bx, .hover > .bx { stroke-width: 5; filter: url(#glow); }
+  #b-user.hot > .bx, #b-user.hover > .bx { fill: #1d5f99; }
+  #b-orch.hot > .bx, #b-orch.hover > .bx { fill: #146b65; }
+  .agent.hot > .bx, .agent.hover > .bx { fill: #2a3f8f; }
+  #b-rev.hot > .bx, #b-rev.hover > .bx { fill: #5a531c; }
+  #b-ans.hot > .bx, #b-ans.hover > .bx { fill: #1f7a49; }
+  #b-mem.hot > .bx, #b-mem.hover > .bx { fill: #11504d; }
+  #team.on { fill: #16386a; }
+  .chip rect { fill: #0f2f55; stroke: #a78bfa; stroke-width: 1.2; }
+  .chip text { font-size: 14px; fill: #d9ccff; text-anchor: middle; }
+  .hot .chip rect { fill: #a78bfa; }
+  .hot .chip text { fill: #1e1140; font-weight: 600; }
+  .st { font-size: 15px; font-style: italic; text-anchor: middle; }
+  .dot { pointer-events: none; }
+  g[id^="b-"] { cursor: help; }
+  #card { position: fixed; display: none; width: min(460px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 14px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#38bdf8" stroke-width="1.6"/></marker>
+    <marker id="mt" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#2dd4bf" stroke-width="1.6"/></marker>
+    <marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#a78bfa" stroke-width="1.6"/></marker>
+    <marker id="my" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#fbbf24" stroke-width="1.6"/></marker>
+    <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#4ade80" stroke-width="1.6"/></marker>
+    <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#fb923c" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="900" rx="40" fill="#0c2647"/>
+  <text x="1000" y="56" text-anchor="middle" font-size="40" font-weight="700" fill="#ffffff">Multi-Agent AI: A Team of AI Helpers, Each With One Job</text>
+  <text id="caption" x="1000" y="96" text-anchor="middle" font-size="22" fill="#7cc4f5">Like an office team: a manager splits the work, experts do their part, a checker reviews, and you get the result.</text>
+
+  <!-- ===== legend ===== -->
+  <circle cx="1636" cy="150" r="9" fill="#ffffff" filter="url(#dotglow)"/>
+  <text x="1654" y="156" font-size="16" fill="#dbe9f7">= a message passed between agents</text>
+
+  <!-- ===== connectors (drawn first, under the boxes) ===== -->
+  <line x1="408" y1="182" x2="408" y2="228" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="218" y1="380" x2="264" y2="380" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#mb)"/>
+  <text x="242" y="368" text-anchor="middle" font-size="13" fill="#38bdf8">asks</text>
+  <path d="M548 380 H576 V308 H621" fill="none" stroke="#2dd4bf" stroke-width="2.5" marker-end="url(#mt)"/>
+  <path d="M576 380 V500 H621" fill="none" stroke="#2dd4bf" stroke-width="2.5" marker-end="url(#mt)"/>
+  <path d="M1035 308 H1082 V380 H1106" fill="none" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#mp)"/>
+  <path d="M1035 500 H1082 V380" fill="none" stroke="#a78bfa" stroke-width="2.5"/>
+  <line x1="1330" y1="380" x2="1376" y2="380" stroke="#a78bfa" stroke-width="2.5" marker-end="url(#mp)"/>
+  <text x="1354" y="368" text-anchor="middle" font-size="13" fill="#a78bfa">draft</text>
+  <line x1="1610" y1="380" x2="1656" y2="380" stroke="#4ade80" stroke-width="2.5" marker-end="url(#mg)"/>
+  <text x="1633" y="366" text-anchor="middle" font-size="15" font-weight="700" fill="#4ade80">Yes</text>
+  <path d="M1495 470 V640 H408 V536" fill="none" stroke="#fb923c" stroke-width="2.5" stroke-dasharray="9 7" marker-end="url(#mo)"/>
+  <text x="1517" y="545" font-size="15" font-weight="700" fill="#fb923c">No</text>
+
+  <!-- ===== Shared notes ===== -->
+  <g id="b-mem">
+    <rect class="bx" x="290" y="118" width="236" height="64" rx="10" fill="#0c2647" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="7 5"/>
+    <text x="408" y="144" text-anchor="middle" font-size="18" font-weight="600" fill="#fff">Shared notes (memory)</text>
+    <text id="mem-sub" x="408" y="167" text-anchor="middle" font-size="14" fill="#a8c7e8">empty</text>
+  </g>
+
+  <!-- ===== User ===== -->
+  <g id="b-user">
+    <rect class="bx" x="50" y="280" width="168" height="200" rx="16" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="134" y="326" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">You</text>
+    <text x="134" y="358" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">ask</text>
+    <text x="134" y="386" text-anchor="middle" font-size="15" fill="#a8c7e8">in normal words</text>
+    <text x="134" y="420" text-anchor="middle" font-size="14" font-style="italic" fill="#dbe9f7">"Compare our Q3</text>
+    <text x="134" y="440" text-anchor="middle" font-size="14" font-style="italic" fill="#dbe9f7">sales with the</text>
+    <text x="134" y="460" text-anchor="middle" font-size="14" font-style="italic" fill="#dbe9f7">market trend"</text>
+  </g>
+
+  <!-- ===== Orchestrator ===== -->
+  <g id="b-orch">
+    <rect class="bx" x="268" y="230" width="280" height="304" rx="16" fill="#11504d" stroke="#2dd4bf"/>
+    <text x="408" y="270" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">Orchestrator</text>
+    <text x="408" y="296" text-anchor="middle" font-size="16" font-style="italic" fill="#9ff0e0">the team lead, like a manager</text>
+    <g font-size="16" fill="#e6eef7">
+      <circle cx="298" cy="336" r="11" fill="#2dd4bf"/><text x="298" y="341" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2647">1</text><text x="318" y="342">Reads your request</text>
+      <circle cx="298" cy="374" r="11" fill="#2dd4bf"/><text x="298" y="379" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2647">2</text><text x="318" y="380">Breaks it into small tasks</text>
+      <circle cx="298" cy="412" r="11" fill="#2dd4bf"/><text x="298" y="417" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2647">3</text><text x="318" y="418">Gives each task to</text>
+      <text x="318" y="438">the right helper</text>
+      <circle cx="298" cy="466" r="11" fill="#2dd4bf"/><text x="298" y="471" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2647">4</text><text x="318" y="472">Puts the results together</text>
+    </g>
+    <text id="st-orch" class="st" x="408" y="514">idle</text>
+  </g>
+
+  <!-- ===== Specialist team ===== -->
+  <rect id="team" x="600" y="150" width="460" height="460" rx="16" fill="#0f2f55" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.5"/>
+  <rect x="600" y="150" width="460" height="5" rx="2" fill="#a78bfa"/>
+  <text x="625" y="190" font-size="24" font-weight="700" fill="#a78bfa">Specialist agents</text>
+  <text x="625" y="212" font-size="15" fill="#a8c7e8">AI helpers with one job each. They can work at the same time.</text>
+
+  <g id="b-res" class="agent">
+    <rect class="bx" x="625" y="228" width="410" height="160" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="645" y="262" font-size="21" font-weight="700" fill="#fff">Research agent</text>
+    <text x="645" y="286" font-size="15" font-style="italic" fill="#d9ccff">finds information, like a researcher</text>
+    <g class="chip"><rect x="645" y="302" width="130" height="28" rx="14"/><text x="710" y="321">Web search</text></g>
+    <g class="chip"><rect x="785" y="302" width="160" height="28" rx="14"/><text x="865" y="321">Search our files</text></g>
+    <text id="st-res" class="st" x="830" y="366">idle</text>
+  </g>
+  <g id="b-data" class="agent">
+    <rect class="bx" x="625" y="420" width="410" height="160" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="645" y="454" font-size="21" font-weight="700" fill="#fff">Data agent</text>
+    <text x="645" y="478" font-size="15" font-style="italic" fill="#d9ccff">works with numbers, like an analyst</text>
+    <g class="chip"><rect x="645" y="494" width="190" height="28" rx="14"/><text x="740" y="513">Company database (SQL)</text></g>
+    <g class="chip"><rect x="845" y="494" width="120" height="28" rx="14"/><text x="905" y="513">Calculator</text></g>
+    <text id="st-data" class="st" x="830" y="558">idle</text>
+  </g>
+
+  <!-- ===== Writer ===== -->
+  <g id="b-writer" class="agent">
+    <rect class="bx" x="1110" y="300" width="220" height="160" rx="12" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="1220" y="336" text-anchor="middle" font-size="21" font-weight="700" fill="#fff">Writer agent</text>
+    <text x="1220" y="360" text-anchor="middle" font-size="15" font-style="italic" fill="#d9ccff">like a report writer</text>
+    <g class="chip"><rect x="1150" y="374" width="140" height="28" rx="14"/><text x="1220" y="393">AI writing (LLM)</text></g>
+    <text id="st-writer" class="st" x="1220" y="438">idle</text>
+  </g>
+
+  <!-- ===== Reviewer ===== -->
+  <g id="b-rev">
+    <rect class="bx" x="1380" y="290" width="230" height="180" rx="14" fill="#3d3a1a" stroke="#fbbf24"/>
+    <text x="1495" y="332" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Reviewer</text>
+    <text x="1495" y="362" text-anchor="middle" font-size="15" font-style="italic" fill="#fde68a">like a quality checker</text>
+    <text x="1495" y="390" text-anchor="middle" font-size="16" fill="#fde68a">Is it complete and correct?</text>
+    <text id="st-rev" class="st" x="1495" y="440" style="font-size:14px">idle</text>
+  </g>
+
+  <!-- ===== Answer ===== -->
+  <g id="b-ans">
+    <rect class="bx" x="1660" y="290" width="290" height="180" rx="14" fill="#1b5e3b" stroke="#4ade80"/>
+    <text x="1805" y="332" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">Final answer</text>
+    <text id="ans-1" x="1805" y="376" text-anchor="middle" font-size="15" fill="#dcfce7">one checked result,</text>
+    <text id="ans-2" x="1805" y="400" text-anchor="middle" font-size="15" fill="#dcfce7">built by the team</text>
+    <text id="ans-3" x="1805" y="424" text-anchor="middle" font-size="15" fill="#dcfce7"></text>
+  </g>
+
+  <!-- ===== Feedback pill ===== -->
+  <g id="b-loop">
+    <rect class="bx" x="640" y="620" width="560" height="40" rx="20" fill="#4a2c14" stroke="#fb923c" stroke-width="1"/>
+    <text x="920" y="646" text-anchor="middle" font-size="16" font-weight="600" fill="#fdba74">↻ Not good enough? It goes back with notes to be fixed</text>
+  </g>
+
+  <!-- ===== step badges (match the cards below) ===== -->
+  <g font-size="17" font-weight="700" text-anchor="middle" fill="#0c2647">
+    <circle cx="50" cy="280" r="17" fill="#38bdf8"/><text x="50" y="286">1</text>
+    <circle cx="268" cy="230" r="17" fill="#2dd4bf"/><text x="268" y="236">2</text>
+    <circle cx="600" cy="150" r="17" fill="#a78bfa"/><text x="600" y="156">3</text>
+    <circle cx="1110" cy="300" r="17" fill="#a78bfa"/><text x="1110" y="306">3</text>
+    <circle cx="1380" cy="290" r="17" fill="#fbbf24"/><text x="1380" y="296">4</text>
+    <circle cx="1660" cy="290" r="17" fill="#4ade80"/><text x="1660" y="296">5</text>
+  </g>
+
+  <!-- ===== Step cards ===== -->
+  <g font-size="15" fill="#dbe9f7">
+    <rect x="50" y="700" width="364" height="120" rx="12" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="72" y="735" font-size="19" font-weight="700" fill="#38bdf8">1 · You ask</text>
+    <text x="72" y="766">Type what you need in normal words,</text><text x="72" y="788">like asking a colleague.</text>
+
+    <rect x="434" y="700" width="364" height="120" rx="12" fill="#0f2f55" stroke="#2dd4bf" stroke-opacity="0.5"/>
+    <text x="456" y="735" font-size="19" font-weight="700" fill="#2dd4bf">2 · The lead plans</text>
+    <text x="456" y="766">The orchestrator breaks the job into</text><text x="456" y="788">small tasks and hands them out.</text>
+
+    <rect x="818" y="700" width="364" height="120" rx="12" fill="#0f2f55" stroke="#a78bfa" stroke-opacity="0.5"/>
+    <text x="840" y="735" font-size="19" font-weight="700" fill="#a78bfa">3 · Helpers do the work</text>
+    <text x="840" y="766">Each specialist does one task with</text><text x="840" y="788">its own tools, at the same time.</text>
+
+    <rect x="1202" y="700" width="364" height="120" rx="12" fill="#0f2f55" stroke="#fbbf24" stroke-opacity="0.5"/>
+    <text x="1224" y="735" font-size="19" font-weight="700" fill="#fbbf24">4 · A checker reviews</text>
+    <text x="1224" y="766">If something is missing, the work</text><text x="1224" y="788">goes back to be fixed (a loop).</text>
+
+    <rect x="1586" y="700" width="364" height="120" rx="12" fill="#0f2f55" stroke="#4ade80" stroke-opacity="0.5"/>
+    <text x="1608" y="735" font-size="19" font-weight="700" fill="#4ade80">5 · You get the answer</text>
+    <text x="1608" y="766">One checked answer, put together</text><text x="1608" y="788">from everyone's work.</text>
+  </g>
+
+  <text x="50" y="866" font-size="18" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">One agent:</tspan> one helper does every job.<tspan dx="40" font-weight="700" fill="#fff">Multi-agent:</tspan> a manager + specialists + a checker, sharing notes.</text>
+  <text id="hint" x="1950" y="866" text-anchor="end" font-size="16" font-style="italic" fill="#dbe9f7">Hover a box for details · Space = pause · ← → = step</text>
+
+  <!-- ===== message paths (invisible, used for the moving dots) ===== -->
+  <g fill="none" stroke="none">
+    <path id="p-uo" d="M180 380 H300"/>
+    <path id="p-om" d="M408 300 V150"/>
+    <path id="p-or" d="M470 380 H576 V308 H700"/>
+    <path id="p-od" d="M470 380 H576 V500 H700"/>
+    <path id="p-rw" d="M960 308 H1082 V380 H1170"/>
+    <path id="p-dw" d="M960 500 H1082 V380 H1170"/>
+    <path id="p-wr" d="M1270 380 H1440"/>
+    <path id="p-loop" d="M1495 440 V640 H408 V470"/>
+    <path id="p-ra" d="M1550 380 H1760"/>
+  </g>
+
+  <!-- ===== moving messages ===== -->
+  <g id="dot0" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+  <g id="dot1" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it does</div><p id="c-what"></p>
+  <div class="lbl">Output in this demo</div><pre id="c-out"></pre></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const BLUE = "#38bdf8", TEAL = "#2dd4bf", PURPLE = "#a78bfa", YELLOW = "#fbbf24", GREEN = "#4ade80", ORANGE = "#fb923c";
+
+// ---------- the story, step by step ----------
+const DEFAULT = { "st-orch": "idle", "st-res": "idle", "st-data": "idle", "st-writer": "idle", "st-rev": "idle",
+                  "mem-sub": "empty", "ans-1": "one checked result,", "ans-2": "built by the team", "ans-3": "" };
+const STEPS = [
+  { d: 3.0, hot: ["b-user"], cap: "1 · You ask: \"Compare our Q3 sales with the market trend and write a short report.\"" },
+  { d: 1.4, mv: [["p-uo", BLUE]], cap: "Your request goes to the team lead (the orchestrator)." },
+  { d: 3.6, hot: ["b-orch", "b-mem"], mv: [["p-om", TEAL]],
+    cap: "2 · The lead plans: 3 small tasks. Find the market trend, get our Q3 sales, write the report.",
+    st: { "st-orch": "planning: 3 tasks", "mem-sub": "request + plan written" } },
+  { d: 1.8, mv: [["p-or", TEAL], ["p-od", TEAL]],
+    cap: "It hands out two tasks at once, so two helpers can work at the same time.", st: { "st-orch": "waiting for helpers…" } },
+  { d: 4.0, hot: ["b-res", "b-data"],
+    cap: "3 · Helpers work: the Research agent searches the web, and the Data agent checks the sales database.",
+    st: { "st-res": "working… searching the web", "st-data": "working… reading the database" } },
+  { d: 2.0, mv: [["p-rw", PURPLE], ["p-dw", PURPLE]], hot: ["b-mem"],
+    cap: "Both pass what they found to the Writer agent, and note it in the shared notes.",
+    st: { "st-res": "✓ market grew 6%", "st-data": "✓ our Q3 sales up 8%", "mem-sub": "market + sales noted" } },
+  { d: 2.8, hot: ["b-writer"], cap: "The Writer agent turns those facts into a short report (draft 1).", st: { "st-writer": "writing…" } },
+  { d: 1.3, mv: [["p-wr", PURPLE]], st: { "st-writer": "✓ draft 1 ready" }, cap: "The draft goes to the Reviewer." },
+  { d: 3.4, hot: ["b-rev"], cap: "4 · The checker reviews: sales by region are missing. Not good enough, so: No.",
+    st: { "st-rev": "✗ missing: sales by region" } },
+  { d: 3.2, mv: [["p-loop", ORANGE]], hot: ["b-loop"],
+    cap: "It goes back to the lead with a note: \"Please add sales by region.\"" },
+  { d: 2.6, hot: ["b-orch"], mv: [["p-od", TEAL]],
+    cap: "Round 2: the lead asks only the Data agent to fix it. No need to redo everything.",
+    st: { "st-orch": "fix: ask Data agent", "st-rev": "waiting…" } },
+  { d: 2.8, hot: ["b-data"], cap: "The Data agent looks up the sales for each region.",
+    st: { "st-data": "working… sales by region" } },
+  { d: 1.6, mv: [["p-dw", PURPLE]], hot: ["b-mem"], cap: "The new numbers go to the Writer agent.",
+    st: { "st-data": "✓ North +12%, South +3%", "mem-sub": "region numbers noted" } },
+  { d: 2.3, hot: ["b-writer"], cap: "The Writer agent adds the regions to the report (draft 2).", st: { "st-writer": "updating…" } },
+  { d: 1.2, mv: [["p-wr", PURPLE]], st: { "st-writer": "✓ draft 2 ready" }, cap: "Draft 2 goes back to the Reviewer." },
+  { d: 3.0, hot: ["b-rev"], cap: "Checked again: complete and correct. This time: Yes!", st: { "st-rev": "✓ approved" } },
+  { d: 1.3, mv: [["p-ra", GREEN]] },
+  { d: 6.0, hot: ["b-ans"], cap: "5 · You get one checked answer, built by a team of AI helpers.",
+    st: { "st-orch": "✓ done", "ans-1": "Q3 sales grew 8%,", "ans-2": "beating the market (6%).", "ans-3": "North led with +12%." } },
+];
+const STARTS = []; let acc = 0;
+STEPS.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const BOXES = ["b-user", "b-orch", "b-mem", "b-res", "b-data", "b-writer", "b-rev", "b-ans", "b-loop"];
+
+function statusColour(txt) {
+  if (txt.startsWith("✓")) return "#4ade80";
+  if (txt.startsWith("✗")) return "#f87171";
+  if (txt === "idle" || txt === "empty") return "#6f8fb3";
+  return "#fbbf24";
+}
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+
+function stepAt(t) { let i = 0; while (i < STEPS.length - 1 && t >= STARTS[i + 1]) i++; return i; }
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = STEPS[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+
+  // accumulated state up to this step
+  const st = { ...DEFAULT };
+  let cap = $("caption").dataset.def;
+  for (let k = 0; k <= i; k++) { Object.assign(st, STEPS[k].st || {}); if (STEPS[k].cap) cap = STEPS[k].cap; }
+  $("caption").textContent = cap;
+  Object.entries(st).forEach(([id, txt]) => {
+    $(id).textContent = txt;
+    if (id.startsWith("st-")) $(id).setAttribute("fill", statusColour(txt));
+  });
+  $("mem-sub").setAttribute("fill", st["mem-sub"] === "empty" ? "#6f8fb3" : "#9ff0e0");
+
+  // highlighted boxes
+  const hot = step.hot || [];
+  BOXES.forEach(id => $(id).classList.toggle("hot", hot.includes(id)));
+  $("team").classList.toggle("on", hot.includes("b-res") || hot.includes("b-data"));
+
+  // moving messages
+  [0, 1].forEach(j => {
+    const g = $("dot" + j), mv = step.mv && step.mv[j];
+    g.style.display = mv ? "" : "none";
+    if (!mv) return;
+    const path = $(mv[0]), len = path.getTotalLength(), s = ease(p) * len;
+    const head = path.getPointAtLength(s);
+    const hd = g.querySelector(".hd");
+    hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y); hd.setAttribute("fill", mv[1]);
+    g.querySelectorAll(".tr").forEach((c, k, all) => {
+      const q = path.getPointAtLength(Math.max(0, s - (all.length - k) * 14));
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("fill", "#ffffff");
+    });
+  });
+}
+$("caption").dataset.def = $("caption").textContent;
+
+// ---------- hover cards ----------
+const DETAILS = {
+  "b-user": ["User goal", "Step 1 · Ask", "#dbe9f7",
+    "Gives the team a goal in plain words. The user doesn't need to know which agent does what.",
+    '"Compare our Q3 sales with the market\n trend and write a short report."'],
+  "b-orch": ["Orchestrator agent", "Step 2 · Plan and delegate (also called supervisor or manager)", TEAL,
+    "The team lead. It breaks the goal into tasks, sends each task to the right specialist, and combines the results. It doesn't do the detailed work itself. Frameworks: LangGraph, CrewAI, AutoGen, OpenAI Agents SDK, Claude Agent SDK.",
+    "plan:\n 1. market trend  → Research agent\n 2. Q3 sales      → Data agent\n 3. write report  → Writer agent\n (1 and 2 run in parallel)\n\nround 2: re-assign → Data agent"],
+  "b-mem": ["Shared memory", "Used by every agent", TEAL,
+    "A shared notepad. Agents save what they find so others can reuse it, and nothing is lost between rounds.",
+    "goal    : compare Q3 vs market\nplan    : 3 tasks\ntrend   : market +6%\nsales   : Q3 +8%\nregions : North +12%, South +3%"],
+  "b-res": ["Research agent", "Step 3 · Specialist", PURPLE,
+    "The specialist for outside information. It uses web search, and document search (RAG) over your own files, to find facts with sources.",
+    'tool: web_search("retail market Q3 growth")\n→ "Market grew 6% in Q3"\n  (source: industry report)'],
+  "b-data": ["Data agent", "Step 3 · Specialist", PURPLE,
+    "The specialist for numbers. It writes SQL against the company database and uses a calculator for exact maths.",
+    "SELECT quarter, SUM(sales) FROM sales\nGROUP BY quarter;\n→ Q2 $2.22M, Q3 $2.40M  → +8%\n\nround 2: GROUP BY region\n→ North +12%, South +3%"],
+  "b-writer": ["Writer agent", "Step 3 · Specialist", PURPLE,
+    "The specialist for language: an LLM that turns the facts from the other agents into a clear report.",
+    'Draft 1: "Q3 sales grew 8%, beating\n          the market\'s 6% growth."\nDraft 2: + "North led with +12%,\n          South grew 3%."'],
+  "b-rev": ["Reviewer agent", "Step 4 · Review (also called critic or judge)", YELLOW,
+    "Checks the draft against the original goal. If something is wrong or missing, it sends the draft back with notes instead of letting it through.",
+    'Round 1: ✗ "Missing sales by region."\nRound 2: ✓ "Complete and correct."'],
+  "b-ans": ["Final answer", "Step 5 · Answer", GREEN,
+    "One checked result, combined from the work of several agents, goes back to the user.",
+    '"Q3 sales grew 8%, beating the market\'s\n 6% growth. North led with +12%,\n South grew 3%."'],
+  "b-loop": ["Feedback loop", "What makes it agentic", ORANGE,
+    "The team doesn't stop at the first try. The reviewer's notes go back to the orchestrator, and only the missing part is redone.",
+    'Reviewer → Orchestrator:\n  "add sales by region"\n→ re-assign: Data agent only'],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("c-out").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {                      // frame mode (video export)
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < STEPS.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL;
+</script>
+</body>
+</html>
