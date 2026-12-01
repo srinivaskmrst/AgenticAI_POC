@@ -2,6 +2,3 @@
 .env
 __pycache__/
 *.pyc
-
-# generated on first run by multi_agent/setup_data.py
-data/

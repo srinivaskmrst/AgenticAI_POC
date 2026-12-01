@@ -1,0 +1,8 @@
+[
+  {"flight_no": "6E 2131", "airline": "IndiGo",    "from": "Bengaluru", "to": "Delhi",     "departs": "07:00", "arrives": "09:45", "price": 5900},
+  {"flight_no": "AI 503",  "airline": "Air India", "from": "Bengaluru", "to": "Delhi",     "departs": "08:45", "arrives": "11:30", "price": 7800},
+  {"flight_no": "UK 815",  "airline": "Vistara",   "from": "Bengaluru", "to": "Delhi",     "departs": "12:30", "arrives": "15:15", "price": 6400},
+  {"flight_no": "6E 2034", "airline": "IndiGo",    "from": "Delhi",     "to": "Bengaluru", "departs": "11:00", "arrives": "13:45", "price": 4900},
+  {"flight_no": "AI 504",  "airline": "Air India", "from": "Delhi",     "to": "Bengaluru", "departs": "15:30", "arrives": "18:15", "price": 6800},
+  {"flight_no": "6E 2178", "airline": "IndiGo",    "from": "Delhi",     "to": "Bengaluru", "departs": "19:00", "arrives": "21:45", "price": 5600}
+]

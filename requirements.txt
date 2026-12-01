@@ -1,7 +1,7 @@
 groq>=1.7
-python-dotenv
-rich
 langgraph>=1.2
 pydantic>=2
+python-dotenv
+rich
 streamlit>=1.50
 pandas

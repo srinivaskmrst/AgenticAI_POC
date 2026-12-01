@@ -1,29 +1,59 @@
-"""Multi-Agent AI demo: Orchestrator + Researcher + Writer + Reviewer.
+"""Travel planner: multi-agent AI demo (terminal version).
 
-Usage:
-    python main.py                      # uses the default topic
-    python main.py "Your topic here"
+    python main.py                                   # default goal, with a simulated flight cancellation
+    python main.py "Plan my 2-day Delhi trip under ₹30,000"
+    python main.py --calm                            # no simulated cancellation
+    python main.py --graph                           # print the workflow as a Mermaid diagram
 """
 
 import sys
 
-from dotenv import load_dotenv
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
 
-load_dotenv()  # load ANTHROPIC_API_KEY from .env before the client is created
+from travel_planner import events
+from travel_planner.graph import build_graph, run_trip
+from travel_planner.tools import DATA_SOURCE
 
-from rich.panel import Panel  # noqa: E402
+DEFAULT_GOAL = "Plan my 3-day Delhi business trip under ₹40,000."
+COLOURS = {"Planner": "cyan", "Calendar agent": "magenta", "Flight agent": "blue", "Hotel agent": "green",
+           "Budget agent": "yellow", "World watch": "red", "Goal achieved": "bold green"}
+console = Console()
 
-from agents.base import console  # noqa: E402
-from agents.orchestrator import run_orchestrator  # noqa: E402
 
-DEFAULT_TOPIC = "How multi-agent AI systems are changing customer support"
+def show(event: dict) -> None:
+    """Print each event the agents emit."""
+    kind, agent = event["kind"], event["agent"]
+    colour = COLOURS.get(agent, "white")
+    if kind == "start":
+        if agent == "Planner":
+            console.rule(f"[bold cyan]Round {event['round']}")
+        console.print(f"[bold {colour}]▶ {agent}[/]" + (f"  [dim]{event['task']}[/]" if event.get("task") else ""))
+    elif kind == "tool":
+        console.print(f"   [dim]🔧 {event['tool']}({event['args']}) → {len(event['result']) if isinstance(event['result'], list) else event['result']}"
+                      f"{' result(s)' if isinstance(event['result'], list) else ''}[/]")
+    elif kind == "decision":
+        console.print(f"   [{colour}]💡 {event['text']}[/]")
+    elif kind == "memory":
+        console.print(f"   [dim]📝 shared memory ← {event['text']}[/]")
+    elif kind == "world":
+        style = "bold red" if event["changed"] else "dim"
+        console.print(f"   [{style}]🌍 {event['text']}[/]")
+    elif kind == "notice":
+        console.print(f"   [dim]⏳ {event['text']}[/]")
+    elif kind == "final":
+        console.print(Panel(Markdown(event["itinerary"]), title="🎯 Goal achieved", border_style="green"))
 
 
 def main() -> None:
-    topic = " ".join(sys.argv[1:]) or DEFAULT_TOPIC
-    goal = f"Produce a short, reviewed article on: {topic}"
-    final = run_orchestrator(goal)
-    console.print(Panel(final, title="FINAL ARTICLE", border_style="bold green"))
+    if "--graph" in sys.argv:
+        print(build_graph().get_graph().draw_mermaid())
+        return
+    goal = " ".join(a for a in sys.argv[1:] if not a.startswith("--")) or DEFAULT_GOAL
+    console.print(Panel(goal, title=f"One big goal  ·  data source: {DATA_SOURCE}", border_style="blue"))
+    events.subscribe(show)
+    run_trip(goal, simulate_disruption="--calm" not in sys.argv)
 
 
 if __name__ == "__main__":
