@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Travel Planner — How the Code Runs (animated)</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1120px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", "Segoe UI Emoji", Arial, sans-serif; }
+  .mono, #code-lines text, #con text { font-family: Consolas, "Cascadia Mono", "Segoe UI Emoji", monospace !important; }
+  .bx { stroke-width: 2.5; }
+  .node.hot > .bx, .node.hover > .bx { stroke-width: 5; filter: url(#glow); }
+  .node.hot > .bx { fill: #16386a; }
+  .chip rect { fill: #0c2647; stroke-width: 1.4; opacity: 0.55; }
+  .chip text { font-size: 13px; font-weight: 700; text-anchor: middle; opacity: 0.55; }
+  .chip.on rect { opacity: 1; stroke-width: 2.5; filter: url(#glow); }
+  .chip.on text { opacity: 1; }
+  .fn rect { fill: #0c2647; stroke-width: 1.5; }
+  .fn text { font-size: 14px; text-anchor: middle; }
+  .fn.on rect { stroke-width: 3; filter: url(#glow); fill: #1a3270; }
+  .mrow rect { fill: transparent; stroke: none; }
+  .mrow.read rect { fill: #38bdf8; fill-opacity: 0.12; stroke: #38bdf8; stroke-width: 2; }
+  .mrow.write rect { fill: #fbbf24; fill-opacity: 0.18; stroke: #fbbf24; stroke-width: 2; }
+  .hl { fill: #fbbf24; opacity: 0; }
+  .hl.on { opacity: 0.2; }
+  .dot { pointer-events: none; }
+  .hov { cursor: help; }
+  #card { position: fixed; display: none; width: min(520px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 13px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1120" rx="40" fill="#0c2647"/>
+  <text x="1000" y="52" text-anchor="middle" font-size="38" font-weight="700" fill="#ffffff">Travel Planner: How the LangGraph Code Runs, Step by Step</text>
+  <text id="caption" x="1000" y="92" text-anchor="middle" font-size="21" fill="#7cc4f5"></text>
+
+  <!-- ===================== GRAPH ===================== -->
+  <rect x="50" y="118" width="1900" height="440" rx="18" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.5"/>
+  <text x="74" y="150" font-size="18" font-weight="700" fill="#38bdf8">graph.py · build_graph()</text>
+  <text x="300" y="150" font-size="14" fill="#a8c7e8">agents are nodes, the order is edges · goal (main.py): 3 days, Bengaluru → Delhi, budget ₹35,000</text>
+
+  <!-- edges -->
+  <g stroke-width="2.5" fill="none">
+    <line x1="170" y1="272" x2="216" y2="272" stroke="#38bdf8" marker-end="url(#ah)"/>
+    <line x1="480" y1="272" x2="536" y2="272" stroke="#38bdf8" marker-end="url(#ah)"/>
+    <line x1="800" y1="272" x2="856" y2="272" stroke="#38bdf8" marker-end="url(#ah)"/>
+    <line x1="1120" y1="272" x2="1176" y2="272" stroke="#38bdf8" marker-end="url(#ah)"/>
+    <line x1="1330" y1="272" x2="1386" y2="272" stroke="#4ade80" marker-end="url(#ah)"/>
+    <line x1="1650" y1="272" x2="1706" y2="272" stroke="#38bdf8" marker-end="url(#ah)"/>
+    <path d="M1255 332 V405 H600 V359" stroke="#fb923c" stroke-dasharray="9 7" marker-end="url(#ah)"/>
+  </g>
+  <text x="1358" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="#4ade80">within_</text>
+  <text x="1358" y="259" text-anchor="middle" font-size="12" font-weight="700" fill="#4ade80">budget</text>
+  <text x="1246" y="425" text-anchor="end" font-size="12.5" font-weight="700" fill="#fb923c">over_budget → back to the Hotel agent</text>
+  <text x="1246" y="442" text-anchor="end" font-size="12.5" fill="#fdba74">with feedback · max 3 tries</text>
+  <text x="1255" y="198" text-anchor="middle" font-size="13" fill="#fdba74">conditional edge</text>
+
+  <!-- tool / LLM call lines -->
+  <g stroke="#a78bfa" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity="0.7">
+    <line x1="350" y1="355" x2="350" y2="496"/><line x1="640" y1="355" x2="640" y2="496"/><line x1="990" y1="355" x2="990" y2="496"/>
+  </g>
+  <g stroke="#2dd4bf" stroke-width="1.5" stroke-dasharray="4 5" fill="none" opacity="0.7">
+    <path d="M370 355 V455 H1290 V496"/><path d="M720 355 V455"/><path d="M1520 355 V455 H1460 V496"/>
+  </g>
+
+  <g id="n-start" class="node hov"><rect class="bx" x="70" y="250" width="100" height="44" rx="22" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="120" y="278" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">START</text></g>
+  <g id="n-end" class="node hov"><rect class="bx" x="1710" y="250" width="100" height="44" rx="22" fill="#134a7c" stroke="#dbe9f7"/>
+    <text x="1760" y="278" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">END</text></g>
+  <g id="agents"></g>
+  <g id="n-check" class="node hov">
+    <polygon class="bx" points="1180,272 1255,212 1330,272 1255,332" fill="#3d2410" stroke="#fb923c"/>
+    <text x="1255" y="268" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" class="mono">check_</text>
+    <text x="1255" y="286" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" class="mono">budget()</text>
+  </g>
+  <text x="1255" y="352" text-anchor="middle" font-size="12" fill="#fdba74"></text>
+
+  <!-- tools.py and llm.py -->
+  <g class="hov" id="b-tools">
+    <rect x="220" y="470" width="900" height="74" rx="12" fill="#14204a" stroke="#a78bfa" stroke-opacity="0.7"/>
+    <text x="236" y="488" font-size="12" fill="#c4b5fd">tools.py · plain Python: facts and maths</text>
+  </g>
+  <g id="fn-sf" class="fn hov"><rect x="265" y="496" width="170" height="34" rx="8" stroke="#a78bfa"/><text x="350" y="518" fill="#e9e3ff" class="mono">search_flights()</text></g>
+  <g id="fn-sh" class="fn hov"><rect x="560" y="496" width="160" height="34" rx="8" stroke="#a78bfa"/><text x="640" y="518" fill="#e9e3ff" class="mono">search_hotels()</text></g>
+  <g id="fn-ct" class="fn hov"><rect x="880" y="496" width="220" height="34" rx="8" stroke="#a78bfa"/><text x="990" y="518" fill="#e9e3ff" class="mono">calculate_trip_cost()</text></g>
+  <g class="hov" id="b-llm">
+    <rect x="1180" y="470" width="470" height="74" rx="12" fill="#0d3b39" stroke="#2dd4bf" stroke-opacity="0.7"/>
+    <text x="1196" y="488" font-size="12" fill="#9ff0e0">llm.py · the LLM (Groq) thinks and decides</text>
+  </g>
+  <g id="fn-aj" class="fn hov"><rect x="1200" y="496" width="180" height="34" rx="8" stroke="#2dd4bf"/><text x="1290" y="518" fill="#ccfbf1" class="mono">ask_llm_json()</text></g>
+  <g id="fn-al" class="fn hov"><rect x="1400" y="496" width="120" height="34" rx="8" stroke="#2dd4bf"/><text x="1460" y="518" fill="#ccfbf1" class="mono">ask_llm()</text></g>
+  <text x="1700" y="500" font-size="13" fill="#a8c7e8">Every agent does</text>
+  <text x="1700" y="520" font-size="13" font-weight="700" fill="#fff">READ → CALL →</text>
+  <text x="1700" y="540" font-size="13" font-weight="700" fill="#fff">DECIDE → WRITE</text>
+
+  <!-- ===================== CODE ===================== -->
+  <g id="p-code" class="hov">
+    <rect x="50" y="575" width="710" height="470" rx="16" fill="#0a1f3a" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1.5"/>
+    <rect x="66" y="590" width="190" height="32" rx="8" fill="#123a66"/>
+    <text id="code-file" x="161" y="612" text-anchor="middle" font-size="15" font-weight="700" fill="#7dd3fc" class="mono">main.py</text>
+    <text x="270" y="612" font-size="14" fill="#a8c7e8">the code running right now</text>
+    <g id="code-hl"></g>
+    <g id="code-lines" class="mono"></g>
+    <text id="code-note" x="70" y="1028" font-size="13" font-style="italic" fill="#fdba74"></text>
+  </g>
+
+  <!-- ===================== MEMORY ===================== -->
+  <g id="p-mem" class="hov">
+    <rect x="780" y="575" width="580" height="470" rx="16" fill="#2b2a14" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.5"/>
+    <text x="800" y="610" font-size="18" font-weight="700" fill="#fbbf24">Shared memory · TripState</text>
+    <rect x="1066" y="595" width="20" height="14" rx="3" fill="#38bdf8" fill-opacity="0.3" stroke="#38bdf8"/><text x="1092" y="607" font-size="12" fill="#bae6fd">read</text>
+    <rect x="1132" y="595" width="20" height="14" rx="3" fill="#fbbf24" fill-opacity="0.3" stroke="#fbbf24"/><text x="1158" y="607" font-size="12" fill="#fde68a">write</text>
+    <text x="1208" y="607" font-size="12" fill="#a8c7e8">one dict for all</text>
+    <g id="mem-rows"></g>
+  </g>
+
+  <!-- ===================== CONSOLE ===================== -->
+  <g id="p-con" class="hov">
+    <rect x="1380" y="575" width="570" height="470" rx="16" fill="#050d1a" stroke="#dbe9f7" stroke-opacity="0.3" stroke-width="1.5"/>
+    <circle cx="1402" cy="596" r="6" fill="#f87171"/><circle cx="1422" cy="596" r="6" fill="#fbbf24"/><circle cx="1442" cy="596" r="6" fill="#4ade80"/>
+    <text x="1462" y="601" font-size="14" fill="#a8c7e8" class="mono">&gt; python main.py</text>
+    <g id="con" class="mono"></g>
+  </g>
+
+  <text x="50" y="1088" font-size="16" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">Code does the maths, the LLM decides.</tspan>  Agents never call each other: they only talk through shared memory.</text>
+  <text id="hint" x="1950" y="1088" text-anchor="end" font-size="15" font-style="italic" fill="#dbe9f7">Hover for code · Space = pause · ← → = step</text>
+
+  <!-- motion paths -->
+  <g fill="none" stroke="none">
+    <path id="e0" d="M120 272 H350"/><path id="e1" d="M350 272 H670"/><path id="e2" d="M670 272 H990"/>
+    <path id="e3" d="M990 272 H1255"/><path id="e4" d="M1255 300 V405 H600 V300"/><path id="e5" d="M1255 272 H1520"/>
+    <path id="e6" d="M1520 272 H1760"/>
+    <path id="tf" d="M350 330 V513"/><path id="tfb" d="M350 513 V330"/>
+    <path id="th" d="M640 330 V513"/><path id="thb" d="M640 513 V330"/>
+    <path id="tb" d="M990 330 V513"/><path id="tbb" d="M990 513 V330"/>
+    <path id="lf" d="M370 330 V455 H1290 V513"/><path id="lfb" d="M1290 513 V455 H370 V330"/>
+    <path id="lh" d="M720 330 V455 H1290 V513"/><path id="lhb" d="M1290 513 V455 H720 V330"/>
+    <path id="li" d="M1520 330 V455 H1460 V513"/><path id="lib" d="M1460 513 V455 H1520 V330"/>
+  </g>
+  <g id="dot0" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it does</div><p id="c-what"></p>
+  <div class="lbl">Code</div><pre id="c-out"></pre></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function add(parent, html) { const g = document.createElementNS(NS, "g"); g.innerHTML = html; parent.appendChild(g); return g; }
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const BLUE = "#38bdf8", PURPLE = "#a78bfa", TEAL = "#2dd4bf", YELLOW = "#fbbf24", GREEN = "#4ade80", ORANGE = "#fb923c", WHITE = "#dbe9f7";
+
+// ---------- agent nodes ----------
+const AG = [
+  ["flight", "Flight agent", "flight_agent()", 220],
+  ["hotel", "Hotel agent", "hotel_agent()", 540],
+  ["budget", "Budget agent", "budget_agent()", 860],
+  ["itin", "Itinerary agent", "itinerary_agent()", 1390],
+];
+const CH = [["R", "1 READ", BLUE], ["C", "2 CALL", PURPLE], ["D", "3 DECIDE", TEAL], ["W", "4 WRITE", YELLOW]];
+AG.forEach(([id, title, fn, x]) => {
+  const g = add($("agents"), `<rect class="bx" x="${x}" y="190" width="260" height="165" rx="14" fill="#123a66" stroke="#7dd3fc"/>
+    <text x="${x + 130}" y="220" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">${title}</text>
+    <text x="${x + 130}" y="241" text-anchor="middle" font-size="13" fill="#a8c7e8" class="mono">${fn}</text>
+    ${CH.map(([k, lbl, c], j) => `<g class="chip" id="c-${id}-${k}"><rect x="${x + 16 + (j % 2) * 120}" y="${254 + Math.floor(j / 2) * 34}" width="108" height="26" rx="13" stroke="${c}"/>
+      <text x="${x + 70 + (j % 2) * 120}" y="${272 + Math.floor(j / 2) * 34}" fill="${c}">${lbl}</text></g>`).join("")}
+    <text id="st-${id}" x="${x + 130}" y="340" text-anchor="middle" font-size="13" font-style="italic" fill="#a8c7e8"></text>`);
+  g.setAttribute("id", "n-" + id); g.setAttribute("class", "node hov");
+});
+
+// ---------- memory rows ----------
+const KEYS = ["from_city", "to_city", "days", "budget", "flights", "hotel", "hotel_tries", "cost", "within_budget", "feedback", "itinerary"];
+KEYS.forEach((k, i) => {
+  const y = 646 + i * 35;
+  add($("mem-rows"), `<g class="mrow" id="mr-${k}"><rect x="792" y="${y - 22}" width="556" height="31" rx="6"/>
+    <text x="804" y="${y}" font-size="14" fill="#fde68a" class="mono">${k}</text>
+    <text id="mv-${k}" x="944" y="${y}" font-size="14" fill="#6f8fb3">—</text></g>`);
+});
+
+// ---------- code snippets (from the project files) ----------
+const CODE = {
+  main: ["main.py", [
+    'trip = {"from_city": "Bengaluru", "to_city": "Delhi",',
+    '        "days": 3, "budget": 35000}',
+    '',
+    'team = build_graph()',
+    'result = team.invoke(trip)   # runs the agents',
+    '',
+    'print("\\n📋 FINAL PLAN\\n")',
+    'print(result["itinerary"])']],
+  edges: ["graph.py", [
+    'graph = StateGraph(TripState)    # the shared memory',
+    'graph.add_node("flight_agent", flight_agent)   # + 3 more',
+    '',
+    'graph.add_edge(START, "flight_agent")',
+    'graph.add_edge("flight_agent", "hotel_agent")',
+    'graph.add_edge("hotel_agent", "budget_agent")',
+    'graph.add_conditional_edges("budget_agent", check_budget,',
+    '    {"over_budget": "hotel_agent",',
+    '     "within_budget": "itinerary_agent"})',
+    'graph.add_edge("itinerary_agent", END)',
+    'return graph.compile()']],
+  check: ["graph.py", [
+    'MAX_HOTEL_TRIES = 3   # safety limit',
+    '',
+    'def check_budget(state: TripState) -> str:',
+    '    if state["within_budget"]:',
+    '        return "within_budget"',
+    '    if state["hotel_tries"] >= MAX_HOTEL_TRIES:',
+    '        return "within_budget"   # give up, keep last hotel',
+    '    return "over_budget"']],
+  flight: ["agents.py", [
+    'def flight_agent(state: TripState) -> dict:',
+    '    # 1. READ',
+    '    from_city, to_city = state["from_city"], state["to_city"]',
+    '    # 2. CALL the function directly',
+    '    outbound = search_flights(from_city, to_city)',
+    '    inbound = search_flights(to_city, from_city)',
+    '    # 3. DECIDE with the LLM',
+    '    choice = ask_llm_json("You are the Flight agent. Pick one',
+    '        outbound and one return flight. Prefer the cheapest.")',
+    '    # 4. WRITE',
+    '    return {"flights": {"outbound": ..., "return": ...,',
+    '                        "total": out["price"] + back["price"]}}']],
+  hotel: ["agents.py", [
+    'def hotel_agent(state: TripState) -> dict:',
+    '    to_city = state["to_city"]                # 1. READ',
+    '    feedback = state.get("feedback", "")',
+    '    tries = state.get("hotel_tries", 0) + 1',
+    '    hotels = search_hotels(to_city)           # 2. CALL',
+    '    choice = ask_llm_json(                    # 3. DECIDE',
+    '        "Pick the best-rated hotel closest to the office.',
+    '         If there is feedback, you MUST follow it.",',
+    '        f"Hotels: {hotels}  Feedback: {feedback}")',
+    '    return {"hotel": {...}, "hotel_tries": tries}   # 4. WRITE']],
+  budget: ["agents.py", [
+    'def budget_agent(state: TripState) -> dict:',
+    '    flights, hotel = state["flights"], state["hotel"]   # 1. READ',
+    '    cost = calculate_trip_cost(flights["total"],        # 2. CALL',
+    '              hotel["price_per_night"], days)',
+    '    if cost["total"] <= budget:                         # 3. DECIDE',
+    '        return {"cost": cost, "within_budget": True, "feedback": ""}',
+    '    max_per_night = (budget - flights["total"]',
+    '                     - cost["food_and_taxis"]) // (days - 1)',
+    '    feedback = f"...at most ₹{max_per_night:,} per night."',
+    '    return {"cost": cost, "within_budget": False,      # 4. WRITE',
+    '            "feedback": feedback}']],
+  itin: ["agents.py", [
+    'def itinerary_agent(state: TripState) -> dict:',
+    '    flights, hotel, cost = state["flights"], ...   # 1. READ',
+    '    # 2. no function needed: the facts are in shared memory',
+    '    itinerary = ask_llm(                           # 3. DECIDE',
+    '        "You are the Itinerary agent. Write a short day-by-day',
+    '         plan... Do not calculate anything.", ...)',
+    '    return {"itinerary": itinerary}                # 4. WRITE']],
+};
+const LINE0 = 650, LDY = 27;
+for (let i = 0; i < 13; i++) {
+  add($("code-hl"), `<rect class="hl" id="hl${i}" x="60" y="${LINE0 + i * LDY - 18}" width="690" height="24" rx="4"/>`);
+  add($("code-lines"), `<text id="cl${i}" x="70" y="${LINE0 + i * LDY}" font-size="14" xml:space="preserve" style="white-space:pre"></text>`);
+}
+function showCode(key, hl) {
+  const [file, lines] = CODE[key];
+  $("code-file").textContent = file;
+  for (let i = 0; i < 13; i++) {
+    const t = $("cl" + i), line = lines[i] || "";
+    const h = line.indexOf("#");
+    t.innerHTML = "";
+    const a = document.createElementNS(NS, "tspan");
+    a.setAttribute("fill", line.startsWith("def ") ? "#c4b5fd" : "#dbe9f7");
+    a.textContent = h >= 0 ? line.slice(0, h) : line; t.appendChild(a);
+    if (h >= 0) { const b = document.createElementNS(NS, "tspan"); b.setAttribute("fill", "#6ee7b7"); b.textContent = line.slice(h); t.appendChild(b); }
+    $("hl" + i).classList.toggle("on", hl.includes(i));
+  }
+}
+
+// ---------- console lines (shortened from the real output) ----------
+const CON = {
+  goal: "🎯 Goal: 3-day trip Bengaluru → Delhi, budget ₹35,000",
+  f0: "✈️  FLIGHT AGENT",
+  f1: "   📞 search_flights('Bengaluru', 'Delhi') → ['6E 2131', 'AI 503']",
+  f2: "   📞 search_flights('Delhi', 'Bengaluru') → ['6E 2178', 'AI 504']",
+  f3: "   🧠 LLM decided: 6E 2131 + 6E 2178  (cheapest flights)",
+  h0: "🏨 HOTEL AGENT",
+  h1: "   📞 search_hotels('Delhi') → [3 hotels]",
+  h2: "   🧠 LLM decided: The Connaught Grand at ₹10,500/night",
+  b0: "💰 BUDGET AGENT",
+  b1: "   📞 calculate_trip_cost(11500, 10500, 3) → total ₹38,500",
+  b2: "   ❌ over budget by ₹3,500 → sending the Hotel agent back",
+  h3: "🏨 HOTEL AGENT",
+  h4: "   📨 feedback: ...at most ₹8,750 per night.",
+  h5: "   📞 search_hotels('Delhi') → [3 hotels]",
+  h6: "   🧠 LLM decided: CP Business Inn at ₹6,200/night",
+  b3: "💰 BUDGET AGENT",
+  b4: "   📞 calculate_trip_cost(11500, 6200, 3) → total ₹29,900",
+  b5: "   ✅ within budget (₹29,900 of ₹35,000)",
+  i0: "🗺️  ITINERARY AGENT",
+  i1: "   🧠 LLM wrote the itinerary",
+  p0: "📋 FINAL PLAN",
+  p1: "Day 1: fly 6E 2131 (07:00), check in CP Business Inn",
+  p2: "Day 3: fly back 6E 2178 (19:00) · total ₹29,900 ✓",
+};
+const CON_ROWS = 17;
+for (let i = 0; i < CON_ROWS; i++) add($("con"), `<text id="co${i}" x="1398" y="${640 + i * 23.5}" font-size="13" xml:space="preserve" style="white-space:pre"></text>`);
+
+// ---------- the run, step by step ----------
+const FB = "too expensive… at most ₹8,750/night";
+const S = [
+  { d: 4.5, cap: "main.py sets the goal and runs the graph. Watch each agent READ, CALL, DECIDE and WRITE.", code: ["main", []] },
+  { d: 3.6, hot: ["n-start"], cap: "team.invoke(trip): the trip details become the starting shared memory.", code: ["main", [0, 1, 4]], con: ["goal"],
+    set: { from_city: "Bengaluru", to_city: "Delhi", days: "3", budget: "₹35,000" }, write: ["from_city", "to_city", "days", "budget"] },
+  { d: 1.3, mv: ["e0", WHITE], cap: "Normal edge: START always goes to flight_agent.", code: ["edges", [3]] },
+  // ----- Flight agent -----
+  { d: 2.8, hot: ["n-flight"], chip: "flight-R", cap: "1 READ: the Flight agent takes from_city and to_city from shared memory.", code: ["flight", [1, 2]], con: ["f0"],
+    read: ["from_city", "to_city"], st: { flight: "reading…" } },
+  { d: 1.0, hot: ["n-flight"], chip: "flight-C", mv: ["tf", PURPLE], fn: "fn-sf", code: ["flight", [3, 4, 5]] },
+  { d: 2.8, hot: ["n-flight"], chip: "flight-C", fn: "fn-sf", cap: "2 CALL: our code calls search_flights() twice, out and back. Plain Python, no AI.",
+    code: ["flight", [3, 4, 5]], con: ["f1", "f2"], st: { flight: "2 flights each way" } },
+  { d: 1.0, hot: ["n-flight"], chip: "flight-C", mv: ["tfb", PURPLE], fn: "fn-sf" },
+  { d: 1.3, hot: ["n-flight"], chip: "flight-D", mv: ["lf", TEAL], fn: "fn-aj", code: ["flight", [6, 7, 8]] },
+  { d: 3.0, hot: ["n-flight"], chip: "flight-D", fn: "fn-aj", cap: "3 DECIDE: ask_llm_json() asks the LLM to pick flights. It answers in JSON: 6E 2131 + 6E 2178.",
+    code: ["flight", [6, 7, 8]], con: ["f3"], st: { flight: "LLM: 6E 2131 + 6E 2178" } },
+  { d: 1.3, hot: ["n-flight"], chip: "flight-D", mv: ["lfb", TEAL], fn: "fn-aj" },
+  { d: 2.8, hot: ["n-flight"], chip: "flight-W", cap: "4 WRITE: the agent returns a dict, and LangGraph merges it into shared memory.",
+    code: ["flight", [9, 10, 11]], set: { flights: "6E 2131 + 6E 2178 · total ₹11,500" }, write: ["flights"], st: { flight: "✓ flights: ₹11,500" } },
+  { d: 1.3, mv: ["e1", WHITE], cap: "Normal edge: flight_agent → hotel_agent.", code: ["edges", [4]] },
+  // ----- Hotel agent, try 1 -----
+  { d: 2.6, hot: ["n-hotel"], chip: "hotel-R", cap: "1 READ: to_city, and feedback (empty the first time). hotel_tries becomes 1.",
+    code: ["hotel", [1, 2, 3]], con: ["h0"], read: ["to_city", "feedback", "hotel_tries"], st: { hotel: "try 1: reading…" } },
+  { d: 1.0, hot: ["n-hotel"], chip: "hotel-C", mv: ["th", PURPLE], fn: "fn-sh", code: ["hotel", [4]] },
+  { d: 2.2, hot: ["n-hotel"], chip: "hotel-C", fn: "fn-sh", cap: "2 CALL: search_hotels('Delhi') returns 3 hotels with price, rating and distance.",
+    code: ["hotel", [4]], con: ["h1"] },
+  { d: 1.0, hot: ["n-hotel"], chip: "hotel-C", mv: ["thb", PURPLE], fn: "fn-sh" },
+  { d: 1.3, hot: ["n-hotel"], chip: "hotel-D", mv: ["lh", TEAL], fn: "fn-aj", code: ["hotel", [5, 6, 7, 8]] },
+  { d: 3.0, hot: ["n-hotel"], chip: "hotel-D", fn: "fn-aj", cap: "3 DECIDE: best-rated and closest to the office, so the LLM picks The Connaught Grand (₹10,500/night).",
+    code: ["hotel", [5, 6, 7, 8]], con: ["h2"], st: { hotel: "try 1: Connaught Grand" } },
+  { d: 1.3, hot: ["n-hotel"], chip: "hotel-D", mv: ["lhb", TEAL], fn: "fn-aj" },
+  { d: 2.6, hot: ["n-hotel"], chip: "hotel-W", cap: "4 WRITE: hotel and hotel_tries go into shared memory.", code: ["hotel", [9]],
+    set: { hotel: "The Connaught Grand · ₹10,500/night", hotel_tries: "1" }, write: ["hotel", "hotel_tries"] },
+  { d: 1.3, mv: ["e2", WHITE], cap: "Normal edge: hotel_agent → budget_agent.", code: ["edges", [5]] },
+  // ----- Budget agent, try 1 -----
+  { d: 2.6, hot: ["n-budget"], chip: "budget-R", cap: "1 READ: the Budget agent reads what the other agents wrote: flights, hotel, days and budget.",
+    code: ["budget", [1]], con: ["b0"], read: ["flights", "hotel", "days", "budget"], st: { budget: "reading…" } },
+  { d: 1.0, hot: ["n-budget"], chip: "budget-C", mv: ["tb", PURPLE], fn: "fn-ct", code: ["budget", [2, 3]] },
+  { d: 3.4, hot: ["n-budget"], chip: "budget-C", fn: "fn-ct", cap: "2 CALL: code does the maths: ₹11,500 flights + 2 nights × ₹10,500 + ₹6,000 food & taxis = ₹38,500.",
+    code: ["budget", [2, 3]], con: ["b1"] },
+  { d: 1.0, hot: ["n-budget"], chip: "budget-C", mv: ["tbb", PURPLE], fn: "fn-ct" },
+  { d: 4.0, hot: ["n-budget"], chip: "budget-D", cap: "3 DECIDE with a simple rule (no LLM): ₹38,500 > ₹35,000. Max hotel = (35,000 − 11,500 − 6,000) ÷ 2 = ₹8,750/night.",
+    code: ["budget", [4, 6, 7, 8]], con: ["b2"], st: { budget: "✗ ₹3,500 over budget" } },
+  { d: 2.8, hot: ["n-budget"], chip: "budget-W", cap: "4 WRITE: cost, within_budget = False, and feedback for the Hotel agent.", code: ["budget", [9, 10]],
+    set: { cost: "total ₹38,500", within_budget: "False", feedback: FB }, write: ["cost", "within_budget", "feedback"] },
+  { d: 1.2, mv: ["e3", WHITE], code: ["edges", [6, 7, 8]] },
+  { d: 3.4, hot: ["n-check"], cap: "Conditional edge: check_budget() sees within_budget = False and only 1 hotel try (< 3), so it returns \"over_budget\".",
+    code: ["check", [3, 5, 7]], read: ["within_budget", "hotel_tries"] },
+  { d: 2.4, mv: ["e4", ORANGE], cap: "The map {\"over_budget\": \"hotel_agent\"} sends the flow back. This loop is what makes it agentic.",
+    code: ["edges", [6, 7]] },
+  // ----- Hotel agent, try 2 -----
+  { d: 3.0, hot: ["n-hotel"], chip: "hotel-R", cap: "Hotel agent, try 2: this time it READs the feedback: at most ₹8,750 per night.",
+    code: ["hotel", [2, 3]], con: ["h3", "h4"], read: ["feedback", "hotel_tries"], st: { hotel: "try 2: has feedback" } },
+  { d: 1.0, hot: ["n-hotel"], chip: "hotel-C", mv: ["th", PURPLE], fn: "fn-sh", code: ["hotel", [4]], con: ["h5"] },
+  { d: 1.0, hot: ["n-hotel"], chip: "hotel-C", mv: ["thb", PURPLE], fn: "fn-sh" },
+  { d: 1.3, hot: ["n-hotel"], chip: "hotel-D", mv: ["lh", TEAL], fn: "fn-aj", code: ["hotel", [5, 6, 7, 8]] },
+  { d: 3.2, hot: ["n-hotel"], chip: "hotel-D", fn: "fn-aj", cap: "3 DECIDE: following the feedback, the LLM picks CP Business Inn (₹6,200/night, rating 4.1).",
+    code: ["hotel", [5, 6, 7, 8]], con: ["h6"], st: { hotel: "try 2: CP Business Inn" } },
+  { d: 1.3, hot: ["n-hotel"], chip: "hotel-D", mv: ["lhb", TEAL], fn: "fn-aj" },
+  { d: 2.4, hot: ["n-hotel"], chip: "hotel-W", cap: "4 WRITE: the new hotel replaces the old one; hotel_tries becomes 2.", code: ["hotel", [9]],
+    set: { hotel: "CP Business Inn · ₹6,200/night", hotel_tries: "2" }, write: ["hotel", "hotel_tries"], st: { hotel: "✓ CP Business Inn" } },
+  { d: 1.3, mv: ["e2", WHITE], code: ["edges", [5]] },
+  // ----- Budget agent, try 2 -----
+  { d: 1.8, hot: ["n-budget"], chip: "budget-R", code: ["budget", [1]], con: ["b3"], read: ["flights", "hotel", "days", "budget"], st: { budget: "checking again…" },
+    cap: "The Budget agent runs again with the new hotel." },
+  { d: 1.0, hot: ["n-budget"], chip: "budget-C", mv: ["tb", PURPLE], fn: "fn-ct", code: ["budget", [2, 3]] },
+  { d: 2.8, hot: ["n-budget"], chip: "budget-C", fn: "fn-ct", cap: "2 CALL: ₹11,500 + 2 × ₹6,200 + ₹6,000 = ₹29,900.", code: ["budget", [2, 3]], con: ["b4"] },
+  { d: 1.0, hot: ["n-budget"], chip: "budget-C", mv: ["tbb", PURPLE], fn: "fn-ct" },
+  { d: 2.6, hot: ["n-budget"], chip: "budget-D", cap: "3 DECIDE: ₹29,900 ≤ ₹35,000, so it's within budget.", code: ["budget", [4, 5]], con: ["b5"], st: { budget: "✓ ₹29,900 of ₹35,000" } },
+  { d: 2.4, hot: ["n-budget"], chip: "budget-W", cap: "4 WRITE: cost, within_budget = True, and the feedback is cleared.", code: ["budget", [5]],
+    set: { cost: "total ₹29,900", within_budget: "True", feedback: "\"\" (cleared)" }, write: ["cost", "within_budget", "feedback"] },
+  { d: 1.2, mv: ["e3", WHITE], code: ["edges", [6, 8]] },
+  { d: 2.8, hot: ["n-check"], cap: "check_budget() sees within_budget = True and returns \"within_budget\".", code: ["check", [3, 4]], read: ["within_budget"] },
+  { d: 1.5, mv: ["e5", GREEN], cap: "The map {\"within_budget\": \"itinerary_agent\"} moves on to the last agent.", code: ["edges", [6, 8]] },
+  // ----- Itinerary agent -----
+  { d: 3.0, hot: ["n-itin"], chip: "itin-R", cap: "1 READ everything the team wrote. 2 CALL is skipped: all the facts are already in shared memory.",
+    code: ["itin", [1, 2]], con: ["i0"], read: ["flights", "hotel", "cost", "days", "budget"], st: { itin: "reading everything…" } },
+  { d: 1.3, hot: ["n-itin"], chip: "itin-D", mv: ["li", TEAL], fn: "fn-al", code: ["itin", [3, 4, 5]] },
+  { d: 3.2, hot: ["n-itin"], chip: "itin-D", fn: "fn-al", cap: "3 DECIDE: ask_llm() writes the day-by-day plan. It's told not to calculate, because the numbers come from code.",
+    code: ["itin", [3, 4, 5]], con: ["i1"], st: { itin: "LLM writing the plan" } },
+  { d: 1.3, hot: ["n-itin"], chip: "itin-D", mv: ["lib", TEAL], fn: "fn-al" },
+  { d: 2.4, hot: ["n-itin"], chip: "itin-W", cap: "4 WRITE: the itinerary goes into shared memory.", code: ["itin", [6]],
+    set: { itinerary: "Day 1: 6E 2131 → CP Business Inn…" }, write: ["itinerary"], st: { itin: "✓ plan written" } },
+  { d: 1.3, mv: ["e6", WHITE], code: ["edges", [9]] },
+  { d: 5.5, hot: ["n-end"], cap: "END: team.invoke() returns the final shared memory, and main.py prints the plan. ₹29,900 of ₹35,000 ✓",
+    code: ["main", [4, 6, 7]], con: ["p0", "p1", "p2"], read: ["itinerary"] },
+];
+const STARTS = []; let acc = 0;
+S.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const NODES = ["n-start", "n-flight", "n-hotel", "n-budget", "n-check", "n-itin", "n-end"];
+const FNS = ["fn-sf", "fn-sh", "fn-ct", "fn-aj", "fn-al"];
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < S.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+const stCol = s => s.startsWith("✓") ? GREEN : s.startsWith("✗") ? "#f87171" : YELLOW;
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = S[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+
+  let cap = "", code = ["main", []]; const mem = {}, stat = {}; const con = [];
+  for (let k = 0; k <= i; k++) {
+    const s = S[k];
+    if (s.cap) cap = s.cap;
+    if (s.code) code = s.code;
+    Object.assign(mem, s.set || {}); Object.assign(stat, s.st || {});
+    (s.con || []).forEach(c => con.push(CON[c]));
+  }
+  $("caption").textContent = cap;
+  showCode(code[0], code[1]);
+  $("code-note").textContent = code[0] === "edges" || code[0] === "check"
+    ? "add_conditional_edges + check_budget() create the over-budget loop (max 3 hotel tries)." : "";
+
+  KEYS.forEach(k => {
+    const v = mem[k];
+    $("mv-" + k).textContent = v === undefined ? "—" : v;
+    $("mv-" + k).setAttribute("fill", v === undefined ? "#6f8fb3" : "#ffffff");
+    $("mr-" + k).classList.toggle("read", !!(step.read && step.read.includes(k)));
+    $("mr-" + k).classList.toggle("write", !!(step.write && step.write.includes(k)));
+  });
+  AG.forEach(([id]) => { const v = stat[id] || ""; $("st-" + id).textContent = v; $("st-" + id).setAttribute("fill", v ? stCol(v) : "#a8c7e8"); });
+
+  const shown = con.slice(-CON_ROWS);
+  for (let r = 0; r < CON_ROWS; r++) {
+    const line = shown[r] || "", el = $("co" + r);
+    el.textContent = line;
+    const isNew = r >= shown.length - (step.con ? step.con.length : 0) && line;
+    el.setAttribute("fill", isNew ? "#fde68a" : line.startsWith("   ") ? "#a8c7e8" : "#ffffff");
+    el.setAttribute("font-weight", line && !line.startsWith("   ") ? "700" : "400");
+  }
+
+  NODES.forEach(id => $(id).classList.toggle("hot", !!(step.hot && step.hot.includes(id))));
+  AG.forEach(([id]) => CH.forEach(([k]) => $(`c-${id}-${k}`).classList.toggle("on", step.chip === `${id}-${k}`)));
+  FNS.forEach(id => $(id).classList.toggle("on", step.fn === id));
+
+  const g = $("dot0");
+  g.style.display = step.mv ? "" : "none";
+  if (step.mv) {
+    const path = $(step.mv[0]), len = path.getTotalLength(), s = ease(p) * len, head = path.getPointAtLength(s);
+    const hd = g.querySelector(".hd");
+    hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y); hd.setAttribute("fill", step.mv[1]);
+    g.querySelectorAll(".tr").forEach((c, k, all) => {
+      const q = path.getPointAtLength(Math.max(0, s - (all.length - k) * 14));
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("fill", "#ffffff");
+    });
+  }
+}
+
+// ---------- hover cards ----------
+const DETAILS = {
+  "n-start": ["START", "graph.py", WHITE, "Where every run begins. main.py calls team.invoke(trip), and the trip dict becomes the first shared memory.",
+    'trip = {"from_city": "Bengaluru", "to_city": "Delhi",\n        "days": 3, "budget": 35000}\nresult = team.invoke(trip)'],
+  "n-flight": ["Flight agent", "agents.py · flight_agent()", BLUE, "Reads the cities, calls search_flights() both ways, lets the LLM pick the cheapest pair, and writes flights.",
+    "READ   state[\"from_city\"], state[\"to_city\"]\nCALL   search_flights() × 2\nDECIDE ask_llm_json() → 6E 2131 + 6E 2178\nWRITE  {\"flights\": {..., \"total\": 11500}}"],
+  "n-hotel": ["Hotel agent", "agents.py · hotel_agent()", BLUE, "Reads the city and any feedback, calls search_hotels(), and lets the LLM pick. On a retry the feedback tells it the maximum price.",
+    "try 1: no feedback  → The Connaught Grand (₹10,500)\ntry 2: max ₹8,750   → CP Business Inn (₹6,200)\nWRITE {\"hotel\": {...}, \"hotel_tries\": tries}"],
+  "n-budget": ["Budget agent", "agents.py · budget_agent()", BLUE, "Code does the maths with calculate_trip_cost(). A simple if-rule decides, with no LLM. If over budget, it works out the maximum hotel price and writes feedback.",
+    "try 1: ₹38,500 > ₹35,000 → over, max ₹8,750/night\ntry 2: ₹29,900 ≤ ₹35,000 → within budget"],
+  "n-check": ["check_budget()", "graph.py · the conditional edge", ORANGE, "Runs after the Budget agent. Returns a label; the dict in add_conditional_edges maps the label to the next node. Stops after 3 hotel tries so it can never loop forever.",
+    'graph.add_conditional_edges("budget_agent", check_budget,\n    {"over_budget": "hotel_agent",\n     "within_budget": "itinerary_agent"})'],
+  "n-itin": ["Itinerary agent", "agents.py · itinerary_agent()", BLUE, "Reads everything, needs no tool, and asks the LLM to write the day-by-day plan without calculating anything.",
+    'itinerary = ask_llm("You are the Itinerary agent...")\nreturn {"itinerary": itinerary}'],
+  "n-end": ["END", "graph.py", WHITE, "The run stops; team.invoke() returns the final shared memory and main.py prints result[\"itinerary\"].",
+    'print(result["itinerary"])'],
+  "fn-sf": ["search_flights()", "tools.py", PURPLE, "Plain Python: filters the sample flight list. No AI.",
+    'def search_flights(from_city, to_city):\n    return [f for f in FLIGHTS\n            if f["from"] == from_city and f["to"] == to_city]'],
+  "fn-sh": ["search_hotels()", "tools.py", PURPLE, "Plain Python: returns the hotels in a city with price, rating and distance to the office.",
+    "The Connaught Grand   4.6★  0.2 km  ₹10,500\nCP Business Inn       4.1★  0.8 km  ₹6,200\nKarol Bagh Residency  3.8★  5.0 km  ₹3,500"],
+  "fn-ct": ["calculate_trip_cost()", "tools.py", PURPLE, "Plain Python maths: flights + hotel for (days − 1) nights + ₹2,000 per day for food and taxis.",
+    "hotel = price_per_night * (days - 1)\nfood_and_taxis = 2000 * days\ntotal = flights + hotel + food_and_taxis"],
+  "fn-aj": ["ask_llm_json()", "llm.py", TEAL, "Asks the Groq LLM (via LangChain) for a JSON answer and turns it into a Python dict. Retries up to 3 times if the JSON is broken.",
+    'json_llm = llm.bind(response_format={"type": "json_object"})\nreply = json_llm.invoke([SystemMessage(...), HumanMessage(...)])\nreturn json.loads(reply.content)'],
+  "fn-al": ["ask_llm()", "llm.py", TEAL, "Asks the LLM for a plain text answer. Used by the Itinerary agent.",
+    "reply = llm.invoke([SystemMessage(instructions),\n                    HumanMessage(question)])\nreturn reply.content"],
+  "b-tools": ["tools.py", "Facts and maths", PURPLE, "Plain Python functions. Today the agents call them directly. Next level: add @tool and let the LLM decide when to call them.", "search_flights · search_hotels · calculate_trip_cost"],
+  "b-llm": ["llm.py", "The LLM", TEAL, "ChatGroq through LangChain. The model name and API key come from .env. Agents use it only to think and decide.",
+    'llm = ChatGroq(model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b"),\n               api_key=os.getenv("GROQ_APIKey"), max_retries=5)'],
+  "p-mem": ["Shared memory · TripState", "agents.py", YELLOW, "One dict that LangGraph passes from agent to agent. Each agent returns only the keys it changes, and LangGraph merges them in.",
+    "class TripState(TypedDict, total=False):\n    from_city: str; to_city: str; days: int; budget: int\n    flights: dict; hotel: dict; hotel_tries: int\n    cost: dict; within_budget: bool; feedback: str\n    itinerary: str"],
+  "p-code": ["The code", "What runs at this moment", BLUE, "The highlighted lines are the ones running for the step you see in the graph.", "Files: main.py · graph.py · agents.py · tools.py · llm.py"],
+  "p-con": ["Terminal output", "python main.py", WHITE, "What the print() lines in each agent show. Shortened here; the LLM's wording can differ between runs.", "python main.py"],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("c-out").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < S.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL; window.STARTS = STARTS;
+</script>
+</body>
+</html>

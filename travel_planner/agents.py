@@ -1,114 +1,144 @@
-"""AGENTS: each agent has ONE job.
+"""AGENTS: in LangGraph, an agent is just a function (a NODE).
 
-Every agent works the same way:
-    1. READ  what it needs from the shared memory
-    2. USE   a tool to get facts
-    3. THINK with the LLM to make a decision
-    4. WRITE its result back to the shared memory
+Every agent does the same 4 steps:
+    1. READ   what it needs from the shared memory (state)
+    2. CALL   a function to get facts          <- our code calls it directly
+    3. DECIDE with the LLM
+    4. WRITE  its result back to the shared memory (by returning a dict)
 """
 
 from typing import TypedDict
 
-from travel_planner import tools
-from travel_planner.llm import ask_llm
+from travel_planner.llm import ask_llm, ask_llm_json
+from travel_planner.tools import calculate_trip_cost, search_flights, search_hotels
 
 
 # ---------------------------------------------------------------------------
-# SHARED MEMORY: one dictionary that every agent can read and write.
-# Agents never talk to each other directly; they talk through this memory.
+# SHARED MEMORY: one dictionary that LangGraph passes from agent to agent.
 # ---------------------------------------------------------------------------
 class TripState(TypedDict, total=False):
-    goal: str          # what the user asked for
-    trip: dict         # written by Planner:      from, to, days, budget
-    flight: dict       # written by Flight agent: chosen flights + price
-    hotel: dict        # written by Hotel agent:  chosen hotel
-    total_cost: int    # written by Budget agent
-    feedback: str      # written by Budget agent: what went wrong (empty = all good)
-    redo: str          # written by Planner when re-planning: "flight" or "hotel"
-    instruction: str   # written by Planner when re-planning: what to do differently
-    round: int         # how many times the Planner has planned
+    from_city: str    # trip details (given at the start)
+    to_city: str
+    days: int
+    TraceID : str
+    budget: int
+    flights: dict        # written by the Flight agent
+    hotel: dict          # written by the Hotel agent
+    hotel_tries: int     # written by the Hotel agent: how many times it has picked a hotel
+    cost: dict           # written by the Budget agent
+    within_budget: bool  # written by the Budget agent: used by check_budget() in graph.py
+    feedback: str        # written by the Budget agent: what the Hotel agent must fix
+    itinerary: str       # written by the Itinerary agent: the final plan
 
 
 # ---------------------------------------------------------------------------
-# 1. PLANNER: the team lead. Understands the goal, and re-plans if something goes wrong.
-# ---------------------------------------------------------------------------
-def planner(state: TripState) -> dict:
-    round_no = state.get("round", 0) + 1
-
-    if round_no == 1:  # first time: understand the goal
-        trip = ask_llm(
-            'You are a travel planner. Extract the trip from the goal. The traveller lives in Bengaluru. '
-            'JSON keys: "from" (city), "to" (city), "days" (number), "budget" (number, in rupees).',
-            state["goal"],
-        )
-        print(f"🧭 Planner: {trip['from']} → {trip['to']}, {trip['days']} days, budget ₹{trip['budget']:,}")
-        return {"trip": trip, "round": round_no}
-
-    # later rounds: the Budget agent reported a problem -> decide what to redo
-    decision = ask_llm(
-        'You are a travel planner. The plan has a problem. Decide which ONE agent should redo its work: '
-        'to save money, pick the agent responsible for the biggest cost. '
-        'JSON keys: "redo" ("flight" or "hotel"), "instruction" (short instruction for that agent).',
-        f"Problem: {state['feedback']}\nCurrent flight: {state['flight']}\nCurrent hotel: {state['hotel']}",
-    )
-    print(f"🧭 Planner (re-plan): ask the {decision['redo']} agent to: {decision['instruction']}")
-    return {"redo": decision["redo"], "instruction": decision["instruction"], "round": round_no}
-
-
-# ---------------------------------------------------------------------------
-# 2. FLIGHT AGENT: picks the flights.
+# 1. FLIGHT AGENT
 # ---------------------------------------------------------------------------
 def flight_agent(state: TripState) -> dict:
-    trip = state["trip"]                                                    # 1. READ
-    outbound = tools.search_flights(trip["from"], trip["to"])              # 2. USE TOOL
-    inbound = tools.search_flights(trip["to"], trip["from"])
+    print("\n✈️  FLIGHT AGENT")
 
-    choice = ask_llm(                                                       # 3. THINK
-        'You are a flight booking agent. Pick one outbound and one return flight. Prefer cheaper flights. '
+    # 1. READ
+    from_city, to_city = state["from_city"], state["to_city"]
+
+    # 2. CALL the function directly
+    outbound = search_flights(from_city, to_city)
+    inbound = search_flights(to_city, from_city)
+    print(f"   📞 search_flights('{from_city}', '{to_city}') → {[f['flight_no'] for f in outbound]}")
+    print(f"   📞 search_flights('{to_city}', '{from_city}') → {[f['flight_no'] for f in inbound]}")
+
+    # 3. DECIDE with the LLM
+    choice = ask_llm_json(
+        'You are the Flight agent. Pick one outbound and one return flight. Prefer the cheapest. '
         'JSON keys: "outbound" (flight_no), "return" (flight_no), "reason" (one sentence).',
-        f"Outbound options: {outbound}\nReturn options: {inbound}\nExtra instruction: {state.get('instruction', 'none')}",
+        f"Outbound flights: {outbound}\nReturn flights: {inbound}",
     )
     out = next(f for f in outbound if f["flight_no"] == choice["outbound"])
     back = next(f for f in inbound if f["flight_no"] == choice["return"])
-    price = out["price"] + back["price"]
+    print(f"   🧠 LLM decided: {out['flight_no']} + {back['flight_no']}  ({choice['reason']})")
 
-    print(f"✈️  Flight agent: {out['flight_no']} + {back['flight_no']} = ₹{price:,}  ({choice['reason']})")
-    return {"flight": {"outbound": out["flight_no"], "return": back["flight_no"], "price": price}}  # 4. WRITE
+    # 4. WRITE
+    return {"flights": {"outbound": out["flight_no"], "return": back["flight_no"],
+                        "total": out["price"] + back["price"]}}
 
 
 # ---------------------------------------------------------------------------
-# 3. HOTEL AGENT: picks the hotel.
+# 2. HOTEL AGENT
 # ---------------------------------------------------------------------------
 def hotel_agent(state: TripState) -> dict:
-    trip = state["trip"]                                                    # 1. READ
-    hotels = tools.search_hotels(trip["to"])                               # 2. USE TOOL
+    print("\n🏨 HOTEL AGENT")
 
-    choice = ask_llm(                                                       # 3. THINK
-        'You are a hotel booking agent for a business traveller. Prefer a well-rated hotel close to the office, '
-        'but always follow the extra instruction if there is one. '
-        'JSON keys: "hotel" (exact hotel name), "reason" (one sentence).',
-        f"Hotel options: {hotels}\nExtra instruction: {state.get('instruction', 'none')}",
+    # 1. READ (feedback is empty the first time; filled by the Budget agent if we were over budget)
+    to_city = state["to_city"]
+    feedback = state.get("feedback", "")
+    tries = state.get("hotel_tries", 0) + 1
+    if feedback:
+        print(f"   📨 feedback from Budget agent: {feedback}")
+
+    # 2. CALL the function directly
+    hotels = search_hotels(to_city)
+    print(f"   📞 search_hotels('{to_city}') → {[h['name'] for h in hotels]}")
+
+    # 3. DECIDE with the LLM
+    choice = ask_llm_json(
+        'You are the Hotel agent for a business traveller. Pick the best-rated hotel closest to the office. '
+        'If there is feedback from the Budget agent, you MUST follow it. '
+        'JSON keys: "hotel" (exact name), "reason" (one sentence).',
+        f"Hotels: {hotels}\nFeedback from the Budget agent: {feedback or 'none'}",
     )
     hotel = next(h for h in hotels if h["name"] == choice["hotel"])
+    print(f"   🧠 LLM decided: {hotel['name']} at ₹{hotel['price_per_night']:,}/night  ({choice['reason']})")
 
-    print(f"🏨 Hotel agent: {hotel['name']} at ₹{hotel['price_per_night']:,}/night  ({choice['reason']})")
-    return {"hotel": hotel}                                                 # 4. WRITE
+    # 4. WRITE
+    return {"hotel": {"name": hotel["name"], "price_per_night": hotel["price_per_night"]},
+            "hotel_tries": tries}
 
 
 # ---------------------------------------------------------------------------
-# 4. BUDGET AGENT: checks the cost. Only maths is needed here, so it uses a tool and no LLM.
+# 3. BUDGET AGENT
 # ---------------------------------------------------------------------------
 def budget_agent(state: TripState) -> dict:
-    trip, flight, hotel = state["trip"], state["flight"], state["hotel"]   # 1. READ
-    total = tools.calculate_trip_cost(flight["price"], hotel["price_per_night"], trip["days"])  # 2. USE TOOL
+    print("\n💰 BUDGET AGENT")
 
-    if total <= trip["budget"]:
-        print(f"💰 Budget agent: total ₹{total:,} ✅ within budget ₹{trip['budget']:,}")
-        return {"total_cost": total, "feedback": ""}                       # 4. WRITE (all good)
+    # 1. READ (what the Flight and Hotel agents wrote)
+    flights, hotel, days, budget = state["flights"], state["hotel"], state["days"], state["budget"]
 
-    over = total - trip["budget"]
-    hotel_cost = hotel["price_per_night"] * (trip["days"] - 1)
-    print(f"💰 Budget agent: total ₹{total:,} ❌ over budget by ₹{over:,}")
-    return {"total_cost": total,
-            "feedback": f"Trip costs ₹{total:,}, which is ₹{over:,} over the budget. "
-                        f"Flights cost ₹{flight['price']:,}, the hotel costs ₹{hotel_cost:,}."}
+    # 2. CALL the function directly (maths is done by code, never by the LLM)
+    cost = calculate_trip_cost(flights["total"], hotel["price_per_night"], days)
+    print(f"   📞 calculate_trip_cost({flights['total']}, {hotel['price_per_night']}, {days}) → total ₹{cost['total']:,}")
+
+    # 3. DECIDE: a simple rule is enough here, so no LLM is needed
+    if cost["total"] <= budget:
+        print(f"   ✅ within budget (₹{cost['total']:,} of ₹{budget:,})")
+        return {"cost": cost, "within_budget": True, "feedback": ""}           # 4. WRITE
+
+    # over budget: work out how much the hotel may cost per night, and tell the Hotel agent
+    over = cost["total"] - budget
+    max_per_night = (budget - flights["total"] - cost["food_and_taxis"]) // (days - 1)
+    feedback = (f"{hotel['name']} is too expensive: the trip is ₹{over:,} over budget. "
+                f"Pick a hotel that costs at most ₹{max_per_night:,} per night.")
+    print(f"   ❌ over budget by ₹{over:,} → sending the Hotel agent back")
+    return {"cost": cost, "within_budget": False, "feedback": feedback}        # 4. WRITE
+
+
+# ---------------------------------------------------------------------------
+# 4. ITINERARY AGENT
+# ---------------------------------------------------------------------------
+def itinerary_agent(state: TripState) -> dict:
+    print("\n🗺️  ITINERARY AGENT")
+
+    # 1. READ (everything the other agents wrote)
+    flights, hotel, cost, days, budget = (state["flights"], state["hotel"], state["cost"],
+                                          state["days"], state["budget"])
+
+    # 2. no function needed: everything is already in the shared memory
+
+    # 3. DECIDE with the LLM: write the final plan
+    itinerary = ask_llm(
+        "You are the Itinerary agent. Write a short day-by-day trip plan with the flights and hotel, "
+        "then the cost breakdown exactly as given and whether it fits the budget. Do not calculate anything.",
+        f"Days: {days}\nFlights: {flights}\nHotel: {hotel} for {days - 1} nights\nCost: {cost}\nBudget: ₹{budget}",
+    )
+    print("   🧠 LLM wrote the itinerary")
+
+    # 4. WRITE
+    return {"itinerary": itinerary}

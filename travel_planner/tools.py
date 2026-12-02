@@ -1,8 +1,7 @@
-"""TOOLS: plain Python functions that agents call to get facts.
+"""TOOLS: plain Python functions that get facts or do maths.
 
-Tools never decide anything; they just return data or do maths.
-Today they use sample data below. Later, replace the inside of each function with a real API call
-(airline API, hotel API, ...). The agents won't need to change.
+Right now the agents call these functions DIRECTLY from their code.
+(Next level: add @tool and let the LLM decide when to call them.)
 """
 
 FLIGHTS = [
@@ -18,20 +17,20 @@ HOTELS = [
     {"name": "Karol Bagh Residency", "city": "Delhi", "rating": 3.8, "km_from_office": 5.0, "price_per_night": 3500},
 ]
 
-FOOD_AND_TAXI_PER_DAY = 2000
-
 
 def search_flights(from_city: str, to_city: str) -> list:
-    """Return the flights between two cities."""
+    """Find flights from one city to another."""
     return [f for f in FLIGHTS if f["from"] == from_city and f["to"] == to_city]
 
 
 def search_hotels(city: str) -> list:
-    """Return the hotels in a city."""
+    """Find hotels in a city."""
     return [h for h in HOTELS if h["city"] == city]
 
 
-def calculate_trip_cost(flight_price: int, hotel_price_per_night: int, days: int) -> int:
-    """Total cost of the trip. Maths is done in code, never by the LLM."""
-    nights = days - 1
-    return flight_price + hotel_price_per_night * nights + FOOD_AND_TAXI_PER_DAY * days
+def calculate_trip_cost(flight_total: int, hotel_price_per_night: int, days: int) -> dict:
+    """Total trip cost: flights + hotel (days - 1 nights) + ₹2,000 per day for food and taxis."""
+    hotel = hotel_price_per_night * (days - 1)
+    food_and_taxis = 2000 * days
+    return {"flights": flight_total, "hotel": hotel, "food_and_taxis": food_and_taxis,
+            "total": flight_total + hotel + food_and_taxis}

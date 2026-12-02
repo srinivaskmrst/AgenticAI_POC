@@ -1,72 +1,86 @@
-# Multi-Agent AI: a simple Travel Planner
+# Multi-Agent AI with LangGraph: a simple Travel Planner
 
-A small team of AI agents plans a business trip together.
+Three AI agents plan a business trip, one after another.
 
-> **Goal:** "Plan my 3-day Delhi business trip under ₹35,000."
+> **Trip:** 3 days, Bengaluru → Delhi, budget ₹35,000
 
-## The 3 building blocks
+## The building blocks
 
 | Building block | What it is | In this project |
 |---|---|---|
-| **Agent** | Has one job; uses the LLM to **decide** | Planner, Flight agent, Hotel agent, Budget agent |
-| **Tool** | A plain function that gets **facts** or does maths | `search_flights`, `search_hotels`, `calculate_trip_cost` |
-| **Shared memory** | One dictionary all agents read and write | `TripState` |
+| **Function (tool)** | Plain Python that gets facts or does maths | `search_flights`, `search_hotels`, `calculate_trip_cost` |
+| **Agent** | A function that calls tools and uses the LLM to **decide** | Flight agent, Hotel agent, Budget agent |
+| **Shared memory** | One dictionary that every agent reads and writes | `TripState` |
+| **Graph** | LangGraph: agents are **nodes**, the order is **edges** | `build_graph()` |
 
-## The team
-
-| Agent | Job |
-|---|---|
-| 🧭 **Planner** | Understands the goal. If something goes wrong, decides what to redo. |
-| ✈️ **Flight agent** | Picks the flights |
-| 🏨 **Hotel agent** | Picks the hotel |
-| 💰 **Budget agent** | Adds up the cost and reports if it's over budget |
-
-## How they work together
+## Every agent does the same 4 steps
 
 ```
-   START
-     │
-  Planner ◄──────────────┐
-     │                   │  over budget? → Planner re-plans
-  ┌──┴──────────┐        │
-Flight agent  Hotel agent│  (they work at the same time)
-  └──┬──────────┘        │
-  Budget agent ──────────┘
-     │ within budget
-    END
+1. READ    from the shared memory
+2. CALL    a function to get facts          (our code calls it directly)
+3. DECIDE  with the LLM
+4. WRITE   the result to the shared memory   (by returning a dict)
 ```
+
+## The workflow
+
+```
+START → flight_agent → hotel_agent → budget_agent ──within_budget──► itinerary_agent → END
+                            ▲              │
+                            └─over_budget──┘   (feedback: "pick a hotel under ₹8,750/night")
+```
+- **Normal edge** (`add_edge`): always goes to the same next agent.
+- **Conditional edge** (`add_conditional_edges`): after the Budget agent, `check_budget()` returns a label
+  (`"over_budget"` or `"within_budget"`), and a dictionary maps that label to the next agent.
+- The Hotel agent can try at most 3 times, so the loop can't run forever.
 
 ## What you'll see
 
 ```
-🧭 Planner: Bengaluru → Delhi, 3 days, budget ₹35,000
-✈️  Flight agent: 6E 2131 + 6E 2178 = ₹11,500
-🏨 Hotel agent: The Connaught Grand at ₹10,500/night
-💰 Budget agent: total ₹38,500 ❌ over budget by ₹3,500
-🧭 Planner (re-plan): ask the hotel agent to: find a cheaper hotel
-🏨 Hotel agent: Karol Bagh Residency at ₹3,500/night
-💰 Budget agent: total ₹24,500 ✅ within budget ₹35,000
+✈️  FLIGHT AGENT
+   📞 search_flights('Bengaluru', 'Delhi') → ['6E 2131', 'AI 503']
+   📞 search_flights('Delhi', 'Bengaluru') → ['6E 2178', 'AI 504']
+   🧠 LLM decided: 6E 2131 + 6E 2178  (cheapest flights)
+
+🏨 HOTEL AGENT
+   🧠 LLM decided: The Connaught Grand at ₹10,500/night  (highest rating, nearest to office)
+
+💰 BUDGET AGENT
+   📞 calculate_trip_cost(11500, 10500, 3) → total ₹38,500
+   ❌ over budget by ₹3,500 → sending the Hotel agent back
+
+🏨 HOTEL AGENT
+   📨 feedback from Budget agent: ... Pick a hotel that costs at most ₹8,750 per night.
+   🧠 LLM decided: CP Business Inn at ₹6,200/night
+
+💰 BUDGET AGENT
+   📞 calculate_trip_cost(11500, 6200, 3) → total ₹29,900
+   ✅ within budget (₹29,900 of ₹35,000)
+
+🗺️  ITINERARY AGENT
+   🧠 LLM wrote the itinerary
 ```
-The first plan is too expensive, so the team **notices and fixes it by itself**. That's what makes it *agentic*.
-The agents' exact choices can vary between runs, because the LLM makes the decisions.
+The LLM makes the decisions, so its wording and choices can vary between runs.
+
+## How the shared memory grows
+
+| After | Shared memory (`TripState`) |
+|---|---|
+| start | `from_city, to_city, days, budget` |
+| Flight agent | + `flights` |
+| Hotel agent | + `hotel`, `hotel_tries` (on a retry it reads `feedback`) |
+| Budget agent | + `cost`, `within_budget`, `feedback` (it reads `flights` and `hotel`) |
+| Itinerary agent | + `itinerary` (it reads everything) |
 
 ## The files (read in this order)
 
 | File | What's inside |
 |---|---|
-| [`travel_planner/tools.py`](travel_planner/tools.py) | Sample flights and hotels + the tool functions |
-| [`travel_planner/agents.py`](travel_planner/agents.py) | The shared memory and the 4 agents |
-| [`travel_planner/graph.py`](travel_planner/graph.py) | The workflow: who runs next |
-| [`travel_planner/llm.py`](travel_planner/llm.py) | One function, `ask_llm()`, that talks to the LLM (Groq) |
-| [`main.py`](main.py) | Starts everything |
-
-Every agent follows the same 4 steps:
-```
-1. READ   from shared memory
-2. USE    a tool to get facts
-3. THINK  with the LLM to decide
-4. WRITE  the result to shared memory
-```
+| [`travel_planner/tools.py`](travel_planner/tools.py) | Sample data + 3 plain functions |
+| [`travel_planner/llm.py`](travel_planner/llm.py) | `ask_llm()` (text) and `ask_llm_json()` (JSON) |
+| [`travel_planner/agents.py`](travel_planner/agents.py) | Shared memory + the 3 agents |
+| [`travel_planner/graph.py`](travel_planner/graph.py) | Nodes and edges |
+| [`main.py`](main.py) | Sets the trip, runs the graph, prints the plan |
 
 ## Run it
 
@@ -76,17 +90,14 @@ py -3.12 -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env            # put your Groq key in .env
 python main.py
-python main.py "Plan my 2-day Delhi trip under ₹25,000"
 ```
 
-## Try it yourself
-1. Change the budget to ₹50,000. Does the Planner still need to re-plan?
-2. Add a hotel to `HOTELS` in `tools.py` and see if the Hotel agent picks it.
-3. Change the Hotel agent's instructions to "always pick the cheapest hotel". What changes?
+## Lessons from this project
+- **Code does the maths, the LLM decides.** When the Hotel agent wasn't told the per-night limit,
+  it guessed "within budget" and was wrong. Once code worked out the limit, it chose correctly.
+- **Agents talk only through shared memory.** The Hotel agent never calls the Flight agent; it reads `flights`.
 
-## Next level (after this is clear)
-- Calendar agent: fit flights around meeting times
-- "The world changes": react to a flight cancellation
-- Live APIs instead of sample data
-- RAG memory: remember the traveller's preferences across trips
-- A web UI that shows the agents working live
+## Next level: tool calling
+Today, **our code** calls `search_flights()`. With tool calling, **the LLM decides** which function to call
+and with which inputs. To get there you'd add `@tool` to the functions, `llm.bind_tools([...])` in the agent,
+and a `ToolNode` + `tools_condition` in the graph.
