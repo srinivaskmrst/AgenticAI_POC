@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Travel Planner — How StateGraph Shares Memory (animated)</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1110px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", "Segoe UI Emoji", Arial, sans-serif; }
+  .mono, .mono text { font-family: Consolas, "Cascadia Mono", monospace !important; white-space: pre; }
+  .ag > .bx { stroke-width: 2; }
+  .ag.hot > .bx { stroke-width: 4.5; filter: url(#glow); }
+  .slot > rect.sb { fill: #0f2f55; stroke: #3b5f8a; stroke-width: 1.2; }
+  .slot.rd > rect.sb { fill: #0c3a5c; stroke: #38bdf8; stroke-width: 3; filter: url(#glow); }
+  .slot.wr > rect.sb { fill: #4a3d10; stroke: #fbbf24; stroke-width: 3; filter: url(#glow); }
+  .ver rect { fill: #0f2f55; stroke: #3b5f8a; stroke-width: 1.5; }
+  .ver text.n { fill: #6f8fb3; }
+  .ver.done rect { fill: #3d3a1a; stroke: #fbbf24; }
+  .ver.done text.n { fill: #fde68a; }
+  .ver.now rect { fill: #fbbf24; filter: url(#glow); }
+  .ver.now text.n { fill: #0c2647; }
+  .pk text { font-size: 12.5px; font-weight: 700; }
+  .hov { cursor: help; }
+  #card { position: fixed; display: none; width: min(500px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 13px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1110" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="pkglow" x="-50%" y="-80%" width="200%" height="260%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="2000" height="1110" rx="40" fill="#0c2647"/>
+  <text x="1000" y="50" text-anchor="middle" font-size="36" font-weight="700" fill="#ffffff">How the Agents Share Memory Through StateGraph</text>
+  <text id="caption" x="1000" y="90" text-anchor="middle" font-size="20" fill="#7cc4f5"></text>
+
+  <g id="lines"></g>
+  <g id="agents"></g>
+
+  <!-- ===================== STATE ===================== -->
+  <g id="p-state" class="hov">
+    <rect x="680" y="120" width="640" height="725" rx="18" fill="#221f0c" stroke="#fbbf24" stroke-width="2"/>
+    <text x="702" y="154" font-size="24" font-weight="700" fill="#fbbf24">TripState</text>
+    <text x="830" y="154" font-size="15" fill="#fde68a">the shared memory · one dict for the whole graph</text>
+    <text x="702" y="182" font-size="13" fill="#a8c7e8" class="mono">graph = StateGraph(TripState)</text>
+    <rect x="1140" y="164" width="164" height="28" rx="14" fill="#fbbf24"/>
+    <text id="ver" x="1222" y="183" text-anchor="middle" font-size="13" font-weight="700" fill="#0c2647">v0 · start</text>
+    <g id="slots"></g>
+  </g>
+
+  <!-- ===================== BOTTOM ===================== -->
+  <g font-size="14" fill="#dbe9f7">
+    <rect x="50" y="862" width="1250" height="186" rx="16" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25"/>
+    <text x="72" y="892" font-size="18" font-weight="700" fill="#fff">How StateGraph shares memory, in 4 rules</text>
+    <g id="rules"></g>
+    <rect x="1320" y="862" width="630" height="186" rx="16" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.25"/>
+    <text x="1342" y="892" font-size="18" font-weight="700" fill="#fff">State versions</text>
+    <text x="1480" y="892" font-size="13" fill="#a8c7e8">a new version after every agent returns</text>
+    <g id="vers"></g>
+    <text x="1342" y="1012" font-size="14" fill="#fdba74">Budget → Hotel: the message travels through the</text>
+    <text x="1342" y="1032" font-size="14" fill="#fdba74"><tspan font-weight="700" class="mono">feedback</tspan> key, never by a direct call.</text>
+  </g>
+  <text x="50" y="1088" font-size="16" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">Blue = an agent READS a key · Yellow = an agent's return is WRITTEN (merged) into a key.</tspan>  Agents never call each other.</text>
+  <text id="hint" x="1950" y="1088" text-anchor="end" font-size="15" font-style="italic" fill="#dbe9f7">Hover for details · Space = pause · ← → = step</text>
+
+  <g id="packets"></g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it does with the state</div><p id="c-what"></p>
+  <div class="lbl">Code</div><pre id="c-out"></pre></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function add(parent, html) { const g = document.createElementNS(NS, "g"); g.innerHTML = html; parent.appendChild(g); return g; }
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const BLUE = "#38bdf8", YELLOW = "#fbbf24", WHITE = "#dbe9f7";
+
+// ---------- agents (panel geometry) ----------
+const A = {
+  M: { name: "main.py", fn: "team.invoke(trip)", col: WHITE, x: 50, y: 120, h: 125, side: "L" },
+  F: { name: "Flight agent", fn: "flight_agent(state)", col: "#38bdf8", x: 50, y: 260, h: 270, side: "L", rn: 2, doY: 128, dn: 2, retY: 182, retN: 2 },
+  H: { name: "Hotel agent", fn: "hotel_agent(state)", col: "#a78bfa", x: 50, y: 545, h: 300, side: "L", rn: 3, doY: 146, dn: 2, retY: 210, retN: 2 },
+  B: { name: "Budget agent", fn: "budget_agent(state)", col: "#fb923c", x: 1390, y: 120, h: 314, side: "R", rn: 3, doY: 146, dn: 3, retY: 222, retN: 3 },
+  R: { name: "check_budget()", fn: "conditional edge · router", col: "#fdba74", x: 1390, y: 446, h: 106, side: "R" },
+  I: { name: "Itinerary agent", fn: "itinerary_agent(state)", col: "#4ade80", x: 1390, y: 566, h: 279, side: "R", rn: 4, doY: 164, dn: 2, retY: 226, retN: 1 },
+};
+const W = 560;
+Object.entries(A).forEach(([k, a]) => {
+  let inner = `<rect class="bx" x="${a.x}" y="${a.y}" width="${W}" height="${a.h}" rx="14" fill="#0f2f55" stroke="${a.col}"/>
+    <rect x="${a.x}" y="${a.y}" width="6" height="${a.h}" rx="3" fill="${a.col}"/>
+    <text x="${a.x + 22}" y="${a.y + 30}" font-size="20" font-weight="700" fill="${a.col}">${a.name}</text>
+    <text x="${a.x + 22 + a.name.length * 10.5 + 12}" y="${a.y + 30}" font-size="13" fill="#a8c7e8" class="mono">${a.fn}</text>
+    <rect x="${a.x + W - 130}" y="${a.y + 12}" width="114" height="26" rx="13" fill="#0c2647" stroke="${a.col}" stroke-opacity="0.6"/>
+    <text id="${k}-s" x="${a.x + W - 73}" y="${a.y + 30}" text-anchor="middle" font-size="13" font-weight="600" fill="#6f8fb3">waiting</text>`;
+  if (k === "M") {
+    inner += `<text x="${a.x + 22}" y="${a.y + 62}" font-size="13" fill="#dbe9f7" class="mono">trip = {"from_city": "Bengaluru", "to_city": "Delhi",</text>
+      <text x="${a.x + 22}" y="${a.y + 80}" font-size="13" fill="#dbe9f7" class="mono">        "days": 3, "budget": 35000}</text>
+      <text id="M-out" x="${a.x + 22}" y="${a.y + 108}" font-size="13" font-weight="700" fill="#4ade80" class="mono"></text>`;
+  } else if (k === "R") {
+    inner += `<text id="R-r" x="${a.x + 22}" y="${a.y + 64}" font-size="14" fill="#bae6fd" class="mono"></text>
+      <text id="R-o" x="${a.x + 22}" y="${a.y + 92}" font-size="14" font-weight="700" fill="#fdba74" class="mono"></text>`;
+  } else {
+    inner += `<text x="${a.x + 22}" y="${a.y + 58}" font-size="12" font-weight="700" fill="#38bdf8" letter-spacing="1">READS FROM STATE</text>`;
+    for (let n = 0; n < a.rn; n++) inner += `<text id="${k}-r${n}" x="${a.x + 22}" y="${a.y + 78 + n * 19}" font-size="13" fill="#bae6fd" class="mono"></text>`;
+    inner += `<text x="${a.x + 22}" y="${a.y + a.doY}" font-size="12" font-weight="700" fill="#5eead4" letter-spacing="1">DOES (tools / LLM / code)</text>`;
+    for (let n = 0; n < a.dn; n++) inner += `<text id="${k}-d${n}" x="${a.x + 22}" y="${a.y + a.doY + 20 + n * 19}" font-size="13.5" fill="#ccfbf1"></text>`;
+    const bh = a.h - a.retY - 10;
+    inner += `<rect x="${a.x + 16}" y="${a.y + a.retY}" width="${W - 32}" height="${bh}" rx="8" fill="#2b2a14" stroke="#fbbf24" stroke-opacity="0.5"/>
+      <text x="${a.x + 28}" y="${a.y + a.retY + 17}" font-size="12" font-weight="700" fill="#fbbf24" letter-spacing="1">RETURNS → LangGraph merges it into the state</text>`;
+    for (let n = 0; n < a.retN; n++) inner += `<text id="${k}-w${n}" x="${a.x + 28}" y="${a.y + a.retY + 37 + n * 18}" font-size="13" fill="#fde68a" class="mono"></text>`;
+  }
+  const g = add($("agents"), inner);
+  g.setAttribute("id", "ag-" + k); g.setAttribute("class", "ag hov");
+});
+
+// ---------- state slots ----------
+const KEYS = ["from_city", "to_city", "days", "budget", "flights", "hotel", "hotel_tries", "cost", "within_budget", "feedback", "itinerary"];
+const SY = k => 204 + KEYS.indexOf(k) * 57;
+KEYS.forEach(k => {
+  const y = SY(k);
+  const g = add($("slots"), `<rect class="sb" x="694" y="${y}" width="612" height="50" rx="8"/>
+    <text x="708" y="${y + 20}" font-size="15" font-weight="700" fill="#fde68a" class="mono">${k}</text>
+    <text id="by-${k}" x="1294" y="${y + 19}" text-anchor="end" font-size="12" font-weight="600" fill="#6f8fb3"></text>
+    <text id="v-${k}" x="708" y="${y + 41}" font-size="13.5" fill="#6f8fb3">—  empty</text>
+    <text id="rb-${k}" x="1294" y="${y + 41}" text-anchor="end" font-size="11.5" fill="#7dd3fc"></text>`);
+  g.setAttribute("id", "s-" + k); g.setAttribute("class", "slot");
+});
+
+// ---------- rules + versions ----------
+const RULES = [
+  ["1 · One dict for all", "LangGraph passes the whole", "state into every node."],
+  ["2 · Read what you need", "state[\"to_city\"]", "state.get(\"feedback\", \"\")"],
+  ["3 · Return only changes", "return {\"hotel\": {...},", "        \"hotel_tries\": 2}"],
+  ["4 · LangGraph merges", "Same key = overwrite. The", "next node sees the new state."],
+];
+RULES.forEach(([t, a, b], i) => {
+  const x = 72 + i * 306, mono = i === 1 || i === 2;
+  add($("rules"), `<rect x="${x - 8}" y="910" width="290" height="118" rx="12" fill="#0c2647" stroke="#fbbf24" stroke-opacity="0.35"/>
+    <text x="${x + 8}" y="942" font-size="16" font-weight="700" fill="#fbbf24">${t}</text>
+    <text x="${x + 8}" y="974" font-size="14" fill="#dbe9f7"${mono ? ' class="mono"' : ""}>${esc(a)}</text>
+    <text x="${x + 8}" y="998" font-size="14" fill="#dbe9f7"${mono ? ' class="mono"' : ""}>${esc(b)}</text>`);
+});
+const VERS = [["v0", "start"], ["v1", "flight"], ["v2", "hotel"], ["v3", "budget"], ["v4", "hotel ②"], ["v5", "budget ②"], ["v6", "itinerary"]];
+VERS.forEach(([n, l], i) => {
+  const x = 1342 + i * 84;
+  const g = add($("vers"), `<rect x="${x}" y="912" width="74" height="34" rx="17"/>
+    <text class="n" x="${x + 37}" y="935" text-anchor="middle" font-size="15" font-weight="700">${n}</text>
+    <text x="${x + 37}" y="966" text-anchor="middle" font-size="12" fill="#a8c7e8">${l}</text>`);
+  g.setAttribute("class", "ver"); g.setAttribute("id", "ver" + i);
+});
+
+// ---------- packet geometry ----------
+function anchor(spec) {
+  if (spec.startsWith("S:")) {
+    const k = spec.slice(2), side = spec.endsWith("|R") ? "R" : "L", key = k.replace("|R", "").replace("|L", "");
+    return { x: side === "L" ? 694 : 1306, y: SY(key) + 25 };
+  }
+  const [, k, part] = spec.split(":"), a = A[k];
+  const ex = a.side === "L" ? a.x + W : a.x;
+  if (k === "M") return { x: ex, y: a.y + 70 };
+  if (k === "R") return { x: ex, y: a.y + 60 };
+  return { x: ex, y: part === "w" ? a.y + a.retY + 30 : a.y + 70 };
+}
+function bez(p0, p3, t) {
+  const mx = (p0.x + p3.x) / 2, p1 = { x: mx, y: p0.y }, p2 = { x: mx, y: p3.y }, u = 1 - t;
+  return { x: u*u*u*p0.x + 3*u*u*t*p1.x + 3*u*t*t*p2.x + t*t*t*p3.x, y: u*u*u*p0.y + 3*u*u*t*p1.y + 3*u*t*t*p2.y + t*t*t*p3.y };
+}
+// read packet: from state slot to agent ;  write packet: from agent's return box to slot
+const R = (k, agent, label) => [`S:${k}|${A[agent].side}`, `A:${agent}:r`, label, BLUE];
+const Wr = (agent, k, label) => [`A:${agent}:w`, `S:${k}|${A[agent].side}`, label, YELLOW];
+
+// ---------- the run ----------
+const S = [
+  { d: 4.5, cap: "StateGraph gives every agent the same dictionary: TripState. Agents never talk to each other; they read from it and write to it." },
+  // main.py
+  { d: 2.4, hot: "M", st: { "M-s": "running" }, cap: "main.py: team.invoke(trip). The trip dict becomes the first state.",
+    pk: [Wr("M", "from_city", "from_city = 'Bengaluru'"), Wr("M", "to_city", "to_city = 'Delhi'"), Wr("M", "days", "days = 3"), Wr("M", "budget", "budget = 35000")] },
+  { d: 2.6, hot: "M", who: "M", wr: ["from_city", "to_city", "days", "budget"], vi: 0, cap: "State v0: 4 keys are filled. Everything else is still empty.",
+    st: { "M-s": "waiting…", "v-from_city": "'Bengaluru'", "v-to_city": "'Delhi'", "v-days": "3", "v-budget": "35000" } },
+  // ----- Flight -----
+  { d: 2.4, hot: "F", st: { "F-s": "running" }, cap: "LangGraph calls flight_agent(state). It READs only what it needs: from_city and to_city.",
+    pk: [R("from_city", "F", "from_city = 'Bengaluru'"), R("to_city", "F", "to_city = 'Delhi'")] },
+  { d: 3.0, hot: "F", who: "F", rd: ["from_city", "to_city"], cap: "It works with those two values: search_flights() finds options, and the LLM picks the cheapest pair.",
+    st: { "F-r0": "state[\"from_city\"] = 'Bengaluru'   ← main.py", "F-r1": "state[\"to_city\"]   = 'Delhi'       ← main.py",
+          "F-d0": "search_flights() → 2 flights out, 2 back", "F-d1": "LLM picks 6E 2131 (₹5,900) + 6E 2178 (₹5,600)" } },
+  { d: 2.6, hot: "F", cap: "It RETURNS a small dict with only the key it changed: flights.",
+    st: { "F-w0": "{\"flights\": {\"outbound\": \"6E 2131\", \"return\": \"6E 2178\",", "F-w1": "             \"total\": 11500}}" } },
+  { d: 2.0, hot: "F", pk: [Wr("F", "flights", "flights = {… total: 11500}")] },
+  { d: 3.0, hot: "F", who: "F", wr: ["flights"], vi: 1, cap: "LangGraph merges it: state v1. The Flight agent is done. It never sends anything to the Hotel agent directly.",
+    st: { "F-s": "done ✓", "v-flights": "{outbound: '6E 2131', return: '6E 2178', total: 11500}" } },
+  // ----- Hotel, try 1 -----
+  { d: 2.6, hot: "H", st: { "H-s": "running" }, cap: "hotel_agent(state) gets the SAME dict, now with flights in it. It reads to_city, feedback and hotel_tries.",
+    pk: [R("to_city", "H", "to_city = 'Delhi'"), R("feedback", "H", "feedback = (empty)"), R("hotel_tries", "H", "hotel_tries = (missing)")] },
+  { d: 3.2, hot: "H", who: "H", rd: ["to_city", "feedback", "hotel_tries"], cap: "feedback is empty on the first try, so the LLM simply picks the best-rated hotel closest to the office.",
+    st: { "H-r0": "state[\"to_city\"] = 'Delhi'              ← main.py", "H-r1": "state.get(\"feedback\", \"\") = ''      (nobody wrote it yet)",
+          "H-r2": "state.get(\"hotel_tries\", 0) + 1 = 1", "H-d0": "search_hotels('Delhi') → 3 hotels", "H-d1": "LLM picks The Connaught Grand (4.6★, 0.2 km)" } },
+  { d: 2.4, hot: "H", cap: "It RETURNS two keys: hotel and hotel_tries.",
+    st: { "H-w0": "{\"hotel\": {\"name\": \"The Connaught Grand\", \"price_per_night\": 10500},", "H-w1": " \"hotel_tries\": 1}" } },
+  { d: 2.0, hot: "H", pk: [Wr("H", "hotel", "hotel = {Connaught Grand, 10500}"), Wr("H", "hotel_tries", "hotel_tries = 1")] },
+  { d: 2.8, hot: "H", who: "H", wr: ["hotel", "hotel_tries"], vi: 2, cap: "Merged: state v2 now holds the Flight agent's work AND the Hotel agent's work.",
+    st: { "H-s": "done ✓", "v-hotel": "{name: 'The Connaught Grand', price_per_night: 10500}", "v-hotel_tries": "1" } },
+  // ----- Budget, try 1 -----
+  { d: 2.8, hot: "B", st: { "B-s": "running" }, cap: "budget_agent(state) uses information that TWO other agents wrote: flights (Flight agent) and hotel (Hotel agent).",
+    pk: [R("flights", "B", "flights.total = 11500"), R("hotel", "B", "hotel.price_per_night = 10500"), R("days", "B", "days = 3"), R("budget", "B", "budget = 35000")] },
+  { d: 3.6, hot: "B", who: "B", rd: ["flights", "hotel", "days", "budget"], cap: "Code does the maths: ₹38,500 is ₹3,500 over budget. The most the hotel may cost is ₹8,750 per night.",
+    st: { "B-r0": "state[\"flights\"][\"total\"] = 11500       ← Flight agent", "B-r1": "state[\"hotel\"][\"price_per_night\"] = 10500 ← Hotel agent",
+          "B-r2": "days = 3 · budget = 35000                 ← main.py",
+          "B-d0": "calculate_trip_cost() → 11,500 + 2×10,500 + 6,000 = ₹38,500", "B-d1": "38,500 > 35,000 → over budget by ₹3,500 ✗",
+          "B-d2": "max per night = (35,000 − 11,500 − 6,000) // 2 = ₹8,750" } },
+  { d: 2.8, hot: "B", cap: "It RETURNS three keys. feedback is a note for the Hotel agent, but it goes into the state, not to the agent.",
+    st: { "B-w0": "{\"cost\": {\"flights\": 11500, \"hotel\": 21000, \"food_and_taxis\": 6000,", "B-w1": "          \"total\": 38500}, \"within_budget\": False,",
+          "B-w2": " \"feedback\": \"…too expensive… at most ₹8,750 per night.\"}" } },
+  { d: 2.2, hot: "B", pk: [Wr("B", "cost", "cost.total = 38500"), Wr("B", "within_budget", "within_budget = False"), Wr("B", "feedback", "feedback = '…at most ₹8,750…'")] },
+  { d: 3.0, hot: "B", who: "B", wr: ["cost", "within_budget", "feedback"], vi: 3, cap: "State v3: the feedback now sits in shared memory, waiting for whoever reads it next.",
+    st: { "B-s": "done ✓", "v-cost": "{flights: 11500, hotel: 21000, food_and_taxis: 6000, total: 38500}", "v-within_budget": "False",
+          "v-feedback": "'The Connaught Grand is too expensive… at most ₹8,750 per night.'" } },
+  // ----- Router -----
+  { d: 2.0, hot: "R", st: { "R-s": "running" }, cap: "The conditional edge check_budget(state) reads the state too.",
+    pk: [R("within_budget", "R", "within_budget = False"), R("hotel_tries", "R", "hotel_tries = 1")] },
+  { d: 3.0, hot: "R", who: "R", rd: ["within_budget", "hotel_tries"], cap: "within_budget is False and only 1 try is used (< 3), so the next node is hotel_agent again.",
+    st: { "R-s": "→ hotel_agent", "R-r": "within_budget = False · hotel_tries = 1 (< 3)", "R-o": "return \"over_budget\"  →  next: hotel_agent" } },
+  // ----- Hotel, try 2 -----
+  { d: 2.6, hot: "H", st: { "H-s": "running · try 2", "H-r0": "", "H-r1": "", "H-r2": "", "H-d0": "", "H-d1": "", "H-w0": "", "H-w1": "" },
+    cap: "Hotel agent, try 2. Same code, but the state is different now: feedback is no longer empty.",
+    pk: [R("to_city", "H", "to_city = 'Delhi'"), R("feedback", "H", "feedback = '…at most ₹8,750…'"), R("hotel_tries", "H", "hotel_tries = 1")] },
+  { d: 3.6, hot: "H", who: "H", rd: ["to_city", "feedback", "hotel_tries"],
+    cap: "This is how the Budget agent 'talks' to the Hotel agent: it wrote feedback, and the Hotel agent reads it. No direct call.",
+    st: { "H-r0": "state[\"to_city\"] = 'Delhi'              ← main.py", "H-r1": "feedback = '…at most ₹8,750 per night.' ← Budget agent",
+          "H-r2": "state.get(\"hotel_tries\", 0) + 1 = 2", "H-d0": "search_hotels('Delhi') → 3 hotels",
+          "H-d1": "LLM must follow feedback → CP Business Inn (₹6,200)" } },
+  { d: 2.4, hot: "H", cap: "It RETURNS the same two keys, with new values.",
+    st: { "H-w0": "{\"hotel\": {\"name\": \"CP Business Inn\", \"price_per_night\": 6200},", "H-w1": " \"hotel_tries\": 2}" } },
+  { d: 2.0, hot: "H", pk: [Wr("H", "hotel", "hotel = {CP Business Inn, 6200}"), Wr("H", "hotel_tries", "hotel_tries = 2")] },
+  { d: 3.2, hot: "H", who: "H", wr: ["hotel", "hotel_tries"], vi: 4, cap: "Merge means overwrite: the new hotel replaces the old value under the same key. State v4.",
+    st: { "H-s": "done ✓", "v-hotel": "{name: 'CP Business Inn', price_per_night: 6200}  (replaced)", "v-hotel_tries": "2   (was 1)" } },
+  // ----- Budget, try 2 -----
+  { d: 2.4, hot: "B", st: { "B-s": "running · try 2", "B-w0": "", "B-w1": "", "B-w2": "" }, cap: "budget_agent runs again and reads the NEW hotel from the state.",
+    pk: [R("flights", "B", "flights.total = 11500"), R("hotel", "B", "hotel.price_per_night = 6200"), R("days", "B", "days = 3"), R("budget", "B", "budget = 35000")] },
+  { d: 3.0, hot: "B", who: "B", rd: ["flights", "hotel", "days", "budget"], cap: "₹11,500 + 2 × ₹6,200 + ₹6,000 = ₹29,900, which is within the ₹35,000 budget.",
+    st: { "B-r1": "state[\"hotel\"][\"price_per_night\"] = 6200  ← Hotel agent (try 2)",
+          "B-d0": "calculate_trip_cost() → 11,500 + 2×6,200 + 6,000 = ₹29,900", "B-d1": "29,900 ≤ 35,000 → within budget ✓", "B-d2": "no feedback needed" } },
+  { d: 2.2, hot: "B", cap: "It RETURNS the new cost, within_budget = True, and an empty feedback to clear the old note.",
+    st: { "B-w0": "{\"cost\": {\"flights\": 11500, \"hotel\": 12400, \"food_and_taxis\": 6000,", "B-w1": "          \"total\": 29900}, \"within_budget\": True,",
+          "B-w2": " \"feedback\": \"\"}" } },
+  { d: 2.0, hot: "B", pk: [Wr("B", "cost", "cost.total = 29900"), Wr("B", "within_budget", "within_budget = True"), Wr("B", "feedback", "feedback = ''")] },
+  { d: 2.8, hot: "B", who: "B", wr: ["cost", "within_budget", "feedback"], vi: 5, cap: "State v5: within budget, and the old feedback is cleared.",
+    st: { "B-s": "done ✓", "v-cost": "{flights: 11500, hotel: 12400, food_and_taxis: 6000, total: 29900}", "v-within_budget": "True   (was False)",
+          "v-feedback": "''   (cleared: nothing to fix)" } },
+  // ----- Router -----
+  { d: 1.8, hot: "R", st: { "R-s": "running" }, pk: [R("within_budget", "R", "within_budget = True")] },
+  { d: 2.6, hot: "R", who: "R", rd: ["within_budget"], cap: "check_budget(state) now returns \"within_budget\", so the next node is itinerary_agent.",
+    st: { "R-s": "→ itinerary", "R-r": "within_budget = True", "R-o": "return \"within_budget\"  →  next: itinerary_agent" } },
+  // ----- Itinerary -----
+  { d: 2.8, hot: "I", st: { "I-s": "running" }, cap: "itinerary_agent reads what EVERY other agent wrote.",
+    pk: [R("flights", "I", "flights"), R("hotel", "I", "hotel"), R("cost", "I", "cost"), R("days", "I", "days = 3"), R("budget", "I", "budget = 35000")] },
+  { d: 3.4, hot: "I", who: "I", rd: ["flights", "hotel", "cost", "days", "budget"], cap: "It needs no tool: the state already holds every fact. The LLM only writes the words.",
+    st: { "I-r0": "flights = 6E 2131 + 6E 2178            ← Flight agent", "I-r1": "hotel   = CP Business Inn, ₹6,200      ← Hotel agent",
+          "I-r2": "cost    = total ₹29,900                ← Budget agent", "I-r3": "days = 3 · budget = 35000              ← main.py",
+          "I-d0": "no tool needed: all facts are already in the state", "I-d1": "ask_llm() writes the day-by-day plan (no maths)" } },
+  { d: 2.2, hot: "I", st: { "I-w0": "{\"itinerary\": \"Day 1: fly 6E 2131 (07:00), check in at CP Business Inn…\"}" },
+    cap: "It RETURNS one key: itinerary." },
+  { d: 1.8, hot: "I", pk: [Wr("I", "itinerary", "itinerary = 'Day 1: …'")] },
+  { d: 2.8, hot: "I", who: "I", wr: ["itinerary"], vi: 6, cap: "State v6: every key is filled. The graph reaches END.",
+    st: { "I-s": "done ✓", "v-itinerary": "'Day 1: fly 6E 2131 (07:00), check in at CP Business Inn … Day 3: …'" } },
+  // ----- END -----
+  { d: 2.0, hot: "M", st: { "M-s": "running" }, cap: "team.invoke() returns the final state to main.py.",
+    pk: [["S:itinerary|L", "A:M:r", "result[\"itinerary\"]", BLUE]] },
+  { d: 6.0, hot: "M", who: "M", rd: ["itinerary"], st: { "M-s": "done ✓", "M-out": "print(result[\"itinerary\"])  →  the plan, ₹29,900 of ₹35,000 ✓" },
+    cap: "One dictionary connected the whole team: each agent read what the others wrote, and added its own part." },
+];
+const STARTS = []; let acc = 0;
+S.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+
+// every text id that steps may set
+const DEFAULT = {};
+Object.entries(A).forEach(([k, a]) => {
+  DEFAULT[k + "-s"] = "waiting";
+  for (let n = 0; n < (a.rn || 0); n++) DEFAULT[`${k}-r${n}`] = "";
+  for (let n = 0; n < (a.dn || 0); n++) DEFAULT[`${k}-d${n}`] = "";
+  for (let n = 0; n < (a.retN || 0); n++) DEFAULT[`${k}-w${n}`] = "";
+});
+DEFAULT["R-r"] = ""; DEFAULT["R-o"] = ""; DEFAULT["M-out"] = "";
+KEYS.forEach(k => DEFAULT["v-" + k] = "—  empty");
+const NAMES = { M: "main.py", F: "Flight", H: "Hotel", B: "Budget", R: "check_budget", I: "Itinerary" };
+
+// packets pool
+for (let j = 0; j < 6; j++) add($("packets"), `<g class="pk" filter="url(#pkglow)"><rect height="24" rx="12" stroke-width="1.5"/><text class="mono"></text></g>`).setAttribute("id", "pk" + j);
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < S.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+const defCap = "";
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = S[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+
+  const st = { ...DEFAULT }; let cap = defCap, vi = -1;
+  const writer = {}, readers = {};
+  for (let k = 0; k <= i; k++) {
+    const s = S[k];
+    Object.assign(st, s.st || {});
+    if (s.cap) cap = s.cap;
+    if (s.vi !== undefined) vi = s.vi;
+    (s.wr || []).forEach(key => { writer[key] = s.who; });
+    (s.rd || []).forEach(key => { readers[key] = readers[key] || []; if (!readers[key].includes(s.who)) readers[key].push(s.who); });
+  }
+  $("caption").textContent = cap;
+  Object.entries(st).forEach(([id, v]) => { const el = $(id); if (el) el.textContent = v; });
+
+  // agent status colours + highlight
+  Object.keys(A).forEach(k => {
+    const s = st[k + "-s"], el = $(k + "-s");
+    el.setAttribute("fill", s.startsWith("done") ? "#4ade80" : s === "waiting" || s === "waiting…" ? "#6f8fb3" : s.startsWith("→") ? "#fdba74" : "#fbbf24");
+    $("ag-" + k).classList.toggle("hot", step.hot === k);
+  });
+
+  // slots
+  KEYS.forEach(k => {
+    const v = st["v-" + k], filled = !v.startsWith("—");
+    $("v-" + k).setAttribute("fill", filled ? "#ffffff" : "#6f8fb3");
+    $("by-" + k).textContent = writer[k] ? `written by ${NAMES[writer[k]]}` : "";
+    $("by-" + k).setAttribute("fill", writer[k] ? A[writer[k]].col : "#6f8fb3");
+    $("rb-" + k).textContent = readers[k] ? "read by: " + readers[k].map(w => NAMES[w]).join(" · ") : "";
+    $("s-" + k).classList.toggle("rd", !!(step.rd && step.rd.includes(k)));
+    $("s-" + k).classList.toggle("wr", !!(step.wr && step.wr.includes(k)));
+  });
+  $("ver").textContent = vi < 0 ? "empty" : `v${vi} · after ${["main.py", "flight", "hotel", "budget", "hotel ②", "budget ②", "itinerary"][vi]}`;
+  VERS.forEach((_, j) => {
+    $("ver" + j).classList.toggle("done", j < vi);
+    $("ver" + j).classList.toggle("now", j === vi);
+  });
+
+  // packets
+  for (let j = 0; j < 6; j++) {
+    const g = $("pk" + j), pk = step.pk && step.pk[j];
+    g.style.display = pk ? "" : "none";
+    if (!pk) continue;
+    const n = step.pk.length, delay = n > 1 ? j * 0.08 : 0;
+    const q = Math.max(0, Math.min(1, (p - delay) / (0.85 - delay * (n - 1) / n)));
+    const pos = bez(anchor(pk[0]), anchor(pk[1]), ease(q));
+    const txt = g.querySelector("text"), rect = g.querySelector("rect");
+    txt.textContent = pk[2];
+    const w = pk[2].length * 7.4 + 22;
+    rect.setAttribute("width", w); rect.setAttribute("x", pos.x - w / 2); rect.setAttribute("y", pos.y - 12);
+    rect.setAttribute("fill", pk[3] === BLUE ? "#0c3a5c" : "#4a3d10"); rect.setAttribute("stroke", pk[3]);
+    txt.setAttribute("x", pos.x); txt.setAttribute("y", pos.y + 4.5); txt.setAttribute("text-anchor", "middle");
+    txt.setAttribute("fill", pk[3] === BLUE ? "#bae6fd" : "#fde68a");
+    g.style.opacity = q <= 0 ? 0 : q >= 1 ? 0.35 : 1;
+  }
+}
+
+// ---------- hover ----------
+const DETAILS = {
+  "ag-M": ["main.py", "Start and end of the run", WHITE, "Builds the first state from the trip dict, runs the graph, and reads only one key from the final state: itinerary.",
+    'trip = {"from_city": "Bengaluru", "to_city": "Delhi", "days": 3, "budget": 35000}\nresult = team.invoke(trip)\nprint(result["itinerary"])'],
+  "ag-F": ["Flight agent", "reads 2 keys · writes 1", A.F.col, "Reads from_city and to_city (written by main.py). Writes flights, which the Budget and Itinerary agents read later.",
+    'from_city, to_city = state["from_city"], state["to_city"]\n...\nreturn {"flights": {"outbound": ..., "return": ..., "total": 11500}}'],
+  "ag-H": ["Hotel agent", "reads 3 keys · writes 2", A.H.col, "Reads to_city, feedback and hotel_tries. feedback is written by the Budget agent, so this is how the two agents communicate. Writes hotel and hotel_tries.",
+    'feedback = state.get("feedback", "")\ntries = state.get("hotel_tries", 0) + 1\n...\nreturn {"hotel": {...}, "hotel_tries": tries}'],
+  "ag-B": ["Budget agent", "reads 4 keys · writes 3", A.B.col, "Reads flights (Flight agent), hotel (Hotel agent), days and budget (main.py). Writes cost, within_budget and feedback.",
+    'flights, hotel = state["flights"], state["hotel"]\ncost = calculate_trip_cost(...)\nreturn {"cost": cost, "within_budget": False,\n        "feedback": feedback}'],
+  "ag-R": ["check_budget()", "a router, not an agent", A.R.col, "A conditional edge also gets the state. It only reads; it never writes. It returns a label that picks the next node.",
+    'if state["within_budget"]: return "within_budget"\nif state["hotel_tries"] >= 3: return "within_budget"\nreturn "over_budget"'],
+  "ag-I": ["Itinerary agent", "reads 5 keys · writes 1", A.I.col, "Reads what every other agent wrote. Needs no tool, because the facts are already in the state. Writes itinerary.",
+    'flights, hotel, cost = state["flights"], state["hotel"], state["cost"]\nitinerary = ask_llm(...)\nreturn {"itinerary": itinerary}'],
+  "p-state": ["TripState", "agents.py", YELLOW, "A TypedDict that describes the shared memory. total=False means keys can be missing until an agent writes them. With no custom reducer, a returned key simply replaces the old value.",
+    "class TripState(TypedDict, total=False):\n    from_city: str      # main.py\n    to_city: str        # main.py\n    days: int           # main.py\n    budget: int         # main.py\n    flights: dict       # Flight agent\n    hotel: dict         # Hotel agent\n    hotel_tries: int    # Hotel agent\n    cost: dict          # Budget agent\n    within_budget: bool # Budget agent\n    feedback: str       # Budget agent\n    itinerary: str      # Itinerary agent"],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true;
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("c-out").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < S.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL; window.STARTS = STARTS;
+</script>
+</body>
+</html>

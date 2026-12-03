@@ -9,6 +9,8 @@ Every agent does the same 4 steps:
 
 from typing import TypedDict
 
+from langgraph.types import interrupt
+
 from travel_planner.llm import ask_llm, ask_llm_json
 from travel_planner.tools import calculate_trip_cost, search_flights, search_hotels
 
@@ -28,6 +30,7 @@ class TripState(TypedDict, total=False):
     cost: dict           # written by the Budget agent
     within_budget: bool  # written by the Budget agent: used by check_budget() in graph.py
     feedback: str        # written by the Budget agent: what the Hotel agent must fix
+    approved: bool       # written by the Human approval step
     itinerary: str       # written by the Itinerary agent: the final plan
 
 
@@ -72,7 +75,7 @@ def hotel_agent(state: TripState) -> dict:
     feedback = state.get("feedback", "")
     tries = state.get("hotel_tries", 0) + 1
     if feedback:
-        print(f"   📨 feedback from Budget agent: {feedback}")
+        print(f"   📨 feedback: {feedback}")
 
     # 2. CALL the function directly
     hotels = search_hotels(to_city)
@@ -118,6 +121,38 @@ def budget_agent(state: TripState) -> dict:
                 f"Pick a hotel that costs at most ₹{max_per_night:,} per night.")
     print(f"   ❌ over budget by ₹{over:,} → sending the Hotel agent back")
     return {"cost": cost, "within_budget": False, "feedback": feedback}        # 4. WRITE
+
+
+# ---------------------------------------------------------------------------
+# HUMAN APPROVAL (human in the loop): not an AI agent, a person decides.
+# ---------------------------------------------------------------------------
+APPROVAL_TIMEOUT_SECONDS = 10  # no answer within this time → the trip is rejected automatically
+
+
+def human_approval(state: TripState) -> dict:
+    # interrupt() PAUSES the graph here and sends this question to the person.
+    # The graph waits (its memory is saved by the checkpointer) until it is resumed with
+    # Command(resume=answer). Then interrupt() returns that answer and the code continues.
+    # Note: when resumed, this node runs again from the top, so we print only AFTER interrupt().
+    # interrupt() itself never times out: the caller (main.py / app.py) waits at most
+    # "timeout_seconds", then resumes with {"approved": False, "timed_out": True}.
+    answer = interrupt({
+        "question": "Do you approve this trip plan?",
+        "flights": state["flights"],
+        "hotel": state["hotel"],
+        "total_cost": state["cost"]["total"],
+        "budget": state["budget"],
+        "timeout_seconds": APPROVAL_TIMEOUT_SECONDS,
+    })
+
+    print("\n🙋 HUMAN APPROVAL")
+    if answer["approved"]:
+        print("   ✅ approved by the traveller")
+    elif answer.get("timed_out"):
+        print(f"   ⏰ no answer within {APPROVAL_TIMEOUT_SECONDS} seconds: rejected automatically")
+    else:
+        print("   ❌ rejected by the traveller: stopping here")
+    return {"approved": answer["approved"]}
 
 
 # ---------------------------------------------------------------------------

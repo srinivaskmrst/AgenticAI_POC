@@ -89,8 +89,38 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 copy .env.example .env            # put your Groq key in .env
-python main.py
+python main.py                    # terminal
+streamlit run app.py              # web page: http://localhost:8501
 ```
+
+## Human in the loop
+
+Even when the trip is within budget, a **person must approve it** before the itinerary is written.
+
+```
+budget_agent ──within budget──► human_approval ──approved──► itinerary_agent → END
+                                     │
+                                     └──rejected──► END   (the agents stop; no itinerary)
+```
+
+| LangGraph piece | Where | What it does |
+|---|---|---|
+| `interrupt({...})` | `human_approval` in `agents.py` | **pauses** the graph and sends the plan to the person |
+| `InMemorySaver()` checkpointer | `graph.compile(checkpointer=...)` | **saves** the shared memory while paused |
+| `thread_id` in the config | `main.py` / `app.py` | says **which** paused run to continue |
+| `Command(resume=answer)` | `main.py` / `app.py` | sends the person's answer back; `interrupt()` returns it and the graph **continues** |
+
+In the terminal you answer `y`/`n`; on the web page a **popup** opens with **Approve** and **Reject** buttons.
+
+**Timeout:** if nobody answers within `APPROVAL_TIMEOUT_SECONDS` (10 seconds, set in `agents.py`), the trip is
+rejected automatically. `interrupt()` itself never times out, so the code that waits for the answer
+(`main.py` / `app.py`) enforces the deadline and resumes with `Command(resume={"approved": False, "timed_out": True})`.
+
+## Web UI ([`app.py`](app.py))
+Enter the trip (from, to, days, budget) and click **Plan my trip**. The page shows a live diagram of the graph
+(the running agent in orange), every agent's tool calls and decisions, what each agent wrote to the shared memory,
+and the final plan. The agent code is not changed for the UI: `team.stream()` returns each agent's result as it
+finishes, and the agents' `print()` output is captured and shown under each step.
 
 ## Lessons from this project
 - **Code does the maths, the LLM decides.** When the Hotel agent wasn't told the per-night limit,

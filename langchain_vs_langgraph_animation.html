@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LangChain vs LangGraph — Animated</title>
+<style>
+  html, body { margin: 0; background: #0c2647; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  svg { width: 100vw; height: auto; max-height: 100vh; display: block; }
+  body.frame svg { width: 2000px; height: 1100px; max-height: none; }
+  body.frame #hint, body.frame #card { display: none !important; }
+  text { font-family: "Segoe UI", Arial, sans-serif; }
+  .mono, .mono text { font-family: Consolas, "Cascadia Mono", monospace !important; white-space: pre; }
+  .bx { stroke-width: 2.5; }
+  .hot > .bx, .hover > .bx { stroke-width: 5; filter: url(#glow); }
+  .lc.hot > .bx, .lc.hover > .bx { fill: #1d5f99; }
+  .lg.hot > .bx, .lg.hover > .bx { fill: #2a3f8f; }
+  .ok.hot > .bx, .ok.hover > .bx { fill: #1f7a49; }
+  .bad.hot > .bx { fill: #5c1f24; stroke: #f87171; }
+  .dm.hot > .bx, .dm.hover > .bx { fill: #5a3414; }
+  .st.hot > .bx { fill: #4a3d10; }
+  .ck.hot > .bx { fill: #14532d; }
+  #c-ghost { opacity: 0; }
+  #c-ghost.on { opacity: 1; }
+  .tag rect { fill: none; stroke-width: 1.5; }
+  .tag text { font-size: 15px; font-weight: 600; text-anchor: middle; }
+  #cmp.hot .cbx { stroke-width: 3; stroke-opacity: 1; filter: url(#glow); }
+  .dot { pointer-events: none; }
+  .hov { cursor: help; }
+  #card { position: fixed; display: none; width: min(500px, calc(100vw - 20px)); box-sizing: border-box; background: #0f2f55;
+          border: 2px solid #2dd4bf; border-radius: 14px; padding: 16px 18px; color: #e6eef7;
+          font-family: "Segoe UI", Arial, sans-serif; box-shadow: 0 12px 40px rgba(0,0,0,.55); pointer-events: none; z-index: 10; }
+  #card h3 { margin: 0 0 2px; font-size: 21px; }
+  #card .sec { font-size: 13px; color: #a8c7e8; }
+  #card .lbl { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a8c7e8; margin: 12px 0 4px; }
+  #card p { margin: 0; font-size: 15px; line-height: 1.45; }
+  #card pre { margin: 0; background: #0a1f3a; border-radius: 8px; padding: 10px 12px;
+              font: 13px/1.5 Consolas, monospace; color: #fde7a6; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 2000 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="dotglow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.6"/></marker>
+  </defs>
+
+  <rect width="2000" height="1100" rx="40" fill="#0c2647"/>
+  <text x="1000" y="54" text-anchor="middle" font-size="40" font-weight="700" fill="#ffffff">LangChain vs LangGraph: A Chain vs a Graph</text>
+  <text id="caption" x="1000" y="94" text-anchor="middle" font-size="21" fill="#7cc4f5"></text>
+
+  <!-- ======================= LANGCHAIN ======================= -->
+  <g id="lane-c">
+    <rect x="50" y="120" width="1900" height="322" rx="18" fill="#0f2f55" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.5"/>
+    <rect x="46" y="120" width="8" height="322" rx="3" fill="#38bdf8"/>
+    <text x="80" y="164" font-size="30" font-weight="700" fill="#38bdf8">LangChain</text>
+    <text x="250" y="164" font-size="18" fill="#e6eef7">building blocks joined in a line with the | pipe (LCEL), like a conveyor belt</text>
+    <g class="tag"><rect x="1452" y="142" width="140" height="32" rx="16" stroke="#38bdf8"/><text x="1522" y="163" fill="#7dd3fc">straight line</text></g>
+    <g class="tag"><rect x="1604" y="142" width="112" height="32" rx="16" stroke="#38bdf8"/><text x="1660" y="163" fill="#7dd3fc">one pass</text></g>
+    <g class="tag"><rect x="1728" y="142" width="192" height="32" rx="16" stroke="#38bdf8"/><text x="1824" y="163" fill="#7dd3fc">output → next input</text></g>
+
+    <g stroke="#38bdf8" stroke-width="2.5" fill="none">
+      <line x1="260" y1="265" x2="306" y2="265" marker-end="url(#ah)"/><line x1="530" y1="265" x2="586" y2="265" marker-end="url(#ah)"/>
+      <line x1="810" y1="265" x2="866" y2="265" marker-end="url(#ah)"/><line x1="1090" y1="265" x2="1146" y2="265" marker-end="url(#ah)"/>
+      <line x1="1370" y1="265" x2="1426" y2="265" marker-end="url(#ah)"/>
+    </g>
+    <g font-size="22" font-weight="700" fill="#7dd3fc" text-anchor="middle" class="mono">
+      <text x="558" y="252">|</text><text x="838" y="252">|</text><text x="1118" y="252">|</text>
+    </g>
+    <g id="c-ghost">
+      <path d="M980 325 V352 H700 V329" fill="none" stroke="#f87171" stroke-width="2.5" stroke-dasharray="8 7"/>
+      <circle cx="840" cy="352" r="14" fill="#5c1f24" stroke="#f87171" stroke-width="2"/>
+      <text x="840" y="358" text-anchor="middle" font-size="17" font-weight="700" fill="#fca5a5">✗</text>
+      <text x="840" y="380" text-anchor="middle" font-size="14" font-weight="700" fill="#fca5a5">no edge back: a chain only moves forward</text>
+    </g>
+
+    <g id="c-in" class="lc hov"><rect class="bx" x="80" y="205" width="180" height="120" rx="14" fill="#134a7c" stroke="#dbe9f7"/>
+      <text x="170" y="236" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Input</text>
+      <text x="170" y="262" text-anchor="middle" font-size="13" fill="#dbe9f7" class="mono">trip = {...}</text>
+      <text x="170" y="286" text-anchor="middle" font-size="13" fill="#a8c7e8">Bengaluru → Delhi</text>
+      <text x="170" y="306" text-anchor="middle" font-size="13" fill="#a8c7e8">budget ₹35,000</text></g>
+    <g id="chain"></g>
+    <g id="c-out" class="lc bad hov"><rect class="bx" x="1430" y="205" width="490" height="120" rx="14" fill="#123a66" stroke="#38bdf8"/>
+      <text x="1675" y="236" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Output</text>
+      <text id="co1" x="1675" y="268" text-anchor="middle" font-size="15" fill="#dbe9f7">the last step's output</text>
+      <text id="co2" x="1675" y="298" text-anchor="middle" font-size="14" font-style="italic" fill="#fca5a5"></text></g>
+
+    <text x="310" y="408" font-size="14" fill="#7dd3fc" class="mono">trip_chain = find_flights | pick_hotel | check_budget | write_plan</text>
+    <text x="310" y="430" font-size="14" fill="#7dd3fc" class="mono">trip_chain.invoke(trip)          <tspan fill="#6ee7b7"># runs once, left → right</tspan></text>
+  </g>
+
+  <!-- ======================= LANGGRAPH ======================= -->
+  <g id="lane-g">
+    <rect x="50" y="460" width="1900" height="388" rx="18" fill="#0f2f55" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.5"/>
+    <rect x="46" y="460" width="8" height="388" rx="3" fill="#a78bfa"/>
+    <text x="80" y="504" font-size="30" font-weight="700" fill="#a78bfa">LangGraph</text>
+    <text x="250" y="504" font-size="18" fill="#e6eef7">the same steps as nodes in a graph, with shared State, loops and decisions, like a flowchart</text>
+    <g class="tag"><rect x="1452" y="482" width="140" height="32" rx="16" stroke="#a78bfa"/><text x="1522" y="503" fill="#d9ccff">graph + loops</text></g>
+    <g class="tag"><rect x="1604" y="482" width="140" height="32" rx="16" stroke="#a78bfa"/><text x="1674" y="503" fill="#d9ccff">shared State</text></g>
+    <g class="tag"><rect x="1756" y="482" width="164" height="32" rx="16" stroke="#a78bfa"/><text x="1838" y="503" fill="#d9ccff">checkpoints</text></g>
+
+    <g stroke-width="2.5" fill="none">
+      <line x1="170" y1="590" x2="216" y2="590" stroke="#a78bfa" marker-end="url(#ah)"/>
+      <line x1="420" y1="590" x2="476" y2="590" stroke="#a78bfa" marker-end="url(#ah)"/>
+      <line x1="680" y1="590" x2="736" y2="590" stroke="#a78bfa" marker-end="url(#ah)"/>
+      <line x1="940" y1="590" x2="971" y2="590" stroke="#a78bfa" marker-end="url(#ah)"/>
+      <line x1="1105" y1="590" x2="1161" y2="590" stroke="#4ade80" marker-end="url(#ah)"/>
+      <line x1="1365" y1="590" x2="1406" y2="590" stroke="#a78bfa" marker-end="url(#ah)"/>
+      <line x1="1500" y1="590" x2="1546" y2="590" stroke="#4ade80" marker-end="url(#ah)"/>
+      <path d="M1040 645 V675 H580 V639" stroke="#fb923c" stroke-dasharray="9 7" marker-end="url(#ah)"/>
+    </g>
+    <text x="1133" y="576" text-anchor="middle" font-size="11" font-weight="700" fill="#4ade80">within</text>
+    <text x="810" y="694" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fb923c">conditional edge: over budget → go back to pick_hotel (with feedback)</text>
+
+    <g id="g-start" class="lg hov"><rect class="bx" x="80" y="568" width="90" height="44" rx="22" fill="#134a7c" stroke="#dbe9f7"/>
+      <text x="125" y="596" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">START</text></g>
+    <g id="nodes"></g>
+    <g id="g-d" class="dm hov"><polygon class="bx" points="975,590 1040,535 1105,590 1040,645" fill="#3d2410" stroke="#fb923c"/>
+      <text x="1040" y="586" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" class="mono">check_</text>
+      <text x="1040" y="603" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff" class="mono">budget</text></g>
+    <g id="g-end" class="lg hov"><rect class="bx" x="1410" y="568" width="90" height="44" rx="22" fill="#134a7c" stroke="#dbe9f7"/>
+      <text x="1455" y="596" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">END</text></g>
+    <g id="g-res" class="ok hov"><rect class="bx" x="1550" y="530" width="370" height="122" rx="14" fill="#1b5e3b" stroke="#4ade80"/>
+      <text x="1735" y="562" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Output</text>
+      <text id="go1" x="1735" y="594" text-anchor="middle" font-size="15" fill="#dcfce7">the final State</text>
+      <text id="go2" x="1735" y="624" text-anchor="middle" font-size="14" font-style="italic" fill="#86efac"></text></g>
+
+    <g id="g-st" class="st hov"><rect class="bx" x="220" y="710" width="1145" height="44" rx="10" fill="#2b2a14" stroke="#fbbf24" stroke-width="1.5"/>
+      <text x="238" y="738" font-size="15" font-weight="700" fill="#fbbf24">State</text>
+      <text id="gs" x="300" y="738" font-size="13" fill="#fde68a" class="mono">{ from_city, to_city, days, budget }</text></g>
+    <g id="g-ck" class="ck hov"><rect class="bx" x="1550" y="670" width="370" height="84" rx="12" fill="#0c2647" stroke="#4ade80" stroke-width="2" stroke-dasharray="7 5"/>
+      <text x="1568" y="698" font-size="16" font-weight="700" fill="#fff">Checkpointer</text>
+      <text id="ck1" x="1568" y="720" font-size="13" fill="#bbf7d0">saves the State after every step</text>
+      <text x="1568" y="740" font-size="13" fill="#bbf7d0">→ pause · resume · human approval</text></g>
+
+    <text x="220" y="800" font-size="13.5" fill="#d9ccff" class="mono">graph.add_conditional_edges("budget", check_budget, {"over_budget": "hotel", "within_budget": "itinerary"})</text>
+    <text x="220" y="824" font-size="13.5" fill="#d9ccff" class="mono">app = graph.compile(checkpointer=MemorySaver());  app.invoke(trip)   <tspan fill="#6ee7b7"># can loop until done</tspan></text>
+  </g>
+
+  <!-- ======================= COMPARISON ======================= -->
+  <g id="cmp" font-size="14.5" fill="#dbe9f7"></g>
+
+  <text x="50" y="1050" font-size="17" fill="#7cc4f5"><tspan font-weight="700" fill="#fff">Better together:</tspan> LangChain gives the parts (LLMs, prompts, tools, retrievers). LangGraph wires them into agents with State, loops and decisions.</text>
+  <text x="50" y="1076" font-size="16" fill="#a8c7e8">Your travel_planner uses both: ChatGroq and messages from LangChain, inside nodes run by LangGraph's StateGraph.</text>
+  <text id="hint" x="1950" y="1076" text-anchor="end" font-size="15" font-style="italic" fill="#dbe9f7">Hover for code · Space = pause · ← → = step</text>
+
+  <!-- motion paths -->
+  <g fill="none" stroke="none">
+    <path id="pc0" d="M170 265 H420"/><path id="pc1" d="M420 265 H700"/><path id="pc2" d="M700 265 H980"/>
+    <path id="pc3" d="M980 265 H1260"/><path id="pc4" d="M1260 265 H1600"/>
+    <path id="pg0" d="M125 590 H320"/><path id="pg1" d="M320 590 H580"/><path id="pg2" d="M580 590 H840"/>
+    <path id="pg3" d="M840 590 H1040"/><path id="pgl" d="M1040 620 V675 H580 V620"/><path id="pg4" d="M1040 590 H1265"/>
+    <path id="pg5" d="M1265 590 H1455"/><path id="pg6" d="M1455 590 H1735"/>
+  </g>
+  <g id="dot0" class="dot" filter="url(#dotglow)">
+    <circle class="tr" r="5" opacity="0.15"/><circle class="tr" r="6" opacity="0.25"/><circle class="tr" r="7" opacity="0.4"/><circle class="tr" r="8.5" opacity="0.6"/><circle class="hd" r="11"/>
+  </g>
+</svg>
+
+<div id="card"><h3 id="c-title"></h3><div class="sec" id="c-sec"></div>
+  <div class="lbl">What it is</div><p id="c-what"></p>
+  <div class="lbl">Code</div><pre id="card-code"></pre></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function add(parent, html) { const g = document.createElementNS(NS, "g"); g.innerHTML = html; parent.appendChild(g); return g; }
+const BLUE = "#38bdf8", PURPLE = "#a78bfa", GREEN = "#4ade80", ORANGE = "#fb923c", WHITE = "#dbe9f7";
+
+// ---------- chain steps ----------
+const CH = [["c1", "find_flights", "Runnable · step 1", 310], ["c2", "pick_hotel", "Runnable · step 2", 590],
+            ["c3", "check_budget", "Runnable · step 3", 870], ["c4", "write_plan", "prompt | llm | parser", 1150]];
+CH.forEach(([id, t, s, x]) => {
+  const g = add($("chain"), `<rect class="bx" x="${x}" y="205" width="220" height="120" rx="14" fill="#123a66" stroke="#38bdf8"/>
+    <text x="${x + 110}" y="240" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" class="mono">${t}</text>
+    <text x="${x + 110}" y="262" text-anchor="middle" font-size="12.5" fill="#a8c7e8">${s}</text>
+    <text id="${id}-s" x="${x + 110}" y="300" text-anchor="middle" font-size="13.5" font-style="italic" fill="#fbbf24"></text>`);
+  g.setAttribute("id", id); g.setAttribute("class", "lc hov" + (id === "c3" ? " bad" : ""));
+});
+// ---------- graph nodes ----------
+const GN = [["g-f", "flights", 220], ["g-h", "pick_hotel", 480], ["g-b", "budget", 740], ["g-i", "itinerary", 1165]];
+GN.forEach(([id, t, x]) => {
+  const g = add($("nodes"), `<rect class="bx" x="${x}" y="545" width="200" height="90" rx="14" fill="#1a3270" stroke="#a78bfa"/>
+    <text x="${x + 100}" y="578" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" class="mono">${t}</text>
+    <text x="${x + 100}" y="597" text-anchor="middle" font-size="12" fill="#c4b5fd">node</text>
+    <text id="${id}-s" x="${x + 100}" y="620" text-anchor="middle" font-size="13" font-style="italic" fill="#fbbf24"></text>`);
+  g.setAttribute("id", id); g.setAttribute("class", "lg hov");
+});
+// ---------- comparison ----------
+const CMP = [
+  ["Shape", "a straight line", "a graph, can loop"],
+  ["Data between steps", "output → next input", "one shared State"],
+  ["Who picks the next step", "fixed order", "conditional edges"],
+  ["Retry / go back", "write it yourself", "built in (loops)"],
+  ["Memory & pause", "pass it along", "checkpointer"],
+  ["Best for", "prompts, RAG, simple flows", "agents, multi-agent"],
+];
+CMP.forEach(([t, a, b], k) => {
+  const x = 50 + k * 319;
+  add($("cmp"), `<rect class="cbx" x="${x}" y="866" width="305" height="140" rx="12" fill="#0f2f55" stroke="#dbe9f7" stroke-opacity="0.35"/>
+    <text x="${x + 18}" y="898" font-size="16.5" font-weight="700" fill="#fff">${t}</text>
+    <text x="${x + 18}" y="936" font-size="13" font-weight="700" fill="${BLUE}">LangChain</text><text x="${x + 108}" y="936">${a}</text>
+    <text x="${x + 18}" y="974" font-size="13" font-weight="700" fill="${PURPLE}">LangGraph</text><text x="${x + 108}" y="974">${b}</text>`);
+});
+
+// ---------- the story ----------
+const DEFAULT = { "c1-s": "", "c2-s": "", "c3-s": "", "c4-s": "", co1: "the last step's output", co2: "",
+  "g-f-s": "", "g-h-s": "", "g-b-s": "", "g-i-s": "", go1: "the final State", go2: "",
+  gs: "{ from_city, to_city, days, budget }", ck1: "saves the State after every step" };
+const S = [
+  { d: 4.5, lane: "both", cap: "Same team, same building blocks. Same travel job, run two ways: as a chain, and as a graph." },
+  // ----- LangChain -----
+  { d: 2.8, lane: "c", hot: ["c-in"], cap: "LangChain: steps are joined with the | pipe. Each step's output becomes the next step's input." },
+  { d: 1.2, lane: "c", mv: ["pc0", BLUE] },
+  { d: 2.4, lane: "c", hot: ["c1"], st: { "c1-s": "6E 2131 + 6E 2178 · ₹11,500" }, cap: "find_flights gets the trip, adds flights, and passes everything on." },
+  { d: 1.2, lane: "c", mv: ["pc1", BLUE] },
+  { d: 2.4, lane: "c", hot: ["c2"], st: { "c2-s": "The Connaught Grand" }, cap: "pick_hotel picks the best-rated hotel: The Connaught Grand (₹10,500/night)." },
+  { d: 1.2, lane: "c", mv: ["pc2", BLUE] },
+  { d: 3.2, lane: "c", hot: ["c3"], st: { "c3-s": "₹38,500 ✗ over budget" }, cap: "check_budget finds the trip is ₹38,500, which is ₹3,500 over budget…" },
+  { d: 3.6, lane: "c", hot: ["c3"], ghost: true, cap: "…but a chain only moves forward. There is no edge back to pick_hotel, so it can't fix the choice." },
+  { d: 1.2, lane: "c", ghost: true, mv: ["pc3", BLUE] },
+  { d: 2.4, lane: "c", ghost: true, hot: ["c4"], st: { "c4-s": "writes the plan anyway" }, cap: "write_plan (prompt | llm | parser) writes the plan with the expensive hotel." },
+  { d: 1.2, lane: "c", ghost: true, mv: ["pc4", BLUE] },
+  { d: 4.2, lane: "c", ghost: true, hot: ["c-out"], st: { co1: "Plan: Connaught Grand · total ₹38,500", co2: "✗ over budget. To retry, you'd write a Python loop yourself." },
+    cap: "One pass, done. A chain is great for fixed pipelines, but it can't loop or make the next-step decision itself." },
+  // ----- LangGraph -----
+  { d: 3.0, lane: "g", hot: ["g-start", "g-st"], cap: "LangGraph: the same steps become nodes. They all read and write one shared State." },
+  { d: 1.2, lane: "g", mv: ["pg0", PURPLE] },
+  { d: 2.2, lane: "g", hot: ["g-f", "g-st", "g-ck"], st: { "g-f-s": "₹11,500 ✓", gs: "{ …, flights: ₹11,500 }", ck1: "checkpoint 1 saved" } },
+  { d: 1.2, lane: "g", mv: ["pg1", PURPLE] },
+  { d: 2.2, lane: "g", hot: ["g-h", "g-st", "g-ck"], st: { "g-h-s": "Connaught Grand", gs: "{ …, flights: ₹11,500, hotel: Connaught Grand ₹10,500, hotel_tries: 1 }", ck1: "checkpoint 2 saved" },
+    cap: "pick_hotel picks The Connaught Grand, just like the chain did." },
+  { d: 1.2, lane: "g", mv: ["pg2", PURPLE] },
+  { d: 2.6, lane: "g", hot: ["g-b", "g-st", "g-ck"], st: { "g-b-s": "₹38,500 ✗", gs: "{ …, hotel: Connaught Grand, cost: ₹38,500, within_budget: False, feedback: 'max ₹8,750' }", ck1: "checkpoint 3 saved" },
+    cap: "budget finds ₹38,500, over budget, and writes feedback into the State: at most ₹8,750 per night." },
+  { d: 1.2, lane: "g", mv: ["pg3", PURPLE] },
+  { d: 3.0, lane: "g", hot: ["g-d"], cap: "A conditional edge reads the State and decides the next node: over budget, so go back to pick_hotel." },
+  { d: 2.2, lane: "g", mv: ["pgl", ORANGE], cap: "This loop is what a chain can't do." },
+  { d: 2.8, lane: "g", hot: ["g-h", "g-st", "g-ck"], st: { "g-h-s": "CP Business Inn ✓", gs: "{ …, hotel: CP Business Inn ₹6,200, hotel_tries: 2, feedback: 'max ₹8,750' }", ck1: "checkpoint 4 saved" },
+    cap: "pick_hotel runs again, reads the feedback from the State, and picks CP Business Inn (₹6,200)." },
+  { d: 1.2, lane: "g", mv: ["pg2", PURPLE] },
+  { d: 2.4, lane: "g", hot: ["g-b", "g-st", "g-ck"], st: { "g-b-s": "₹29,900 ✓", gs: "{ …, hotel: CP Business Inn, cost: ₹29,900, within_budget: True, feedback: '' }", ck1: "checkpoint 5 saved" },
+    cap: "budget checks again: ₹29,900, within budget." },
+  { d: 1.2, lane: "g", mv: ["pg3", PURPLE] },
+  { d: 2.2, lane: "g", hot: ["g-d"], cap: "The conditional edge now picks itinerary." },
+  { d: 1.4, lane: "g", mv: ["pg4", GREEN] },
+  { d: 2.4, lane: "g", hot: ["g-i", "g-st", "g-ck"], st: { "g-i-s": "plan written ✓", gs: "{ …, cost: ₹29,900, within_budget: True, itinerary: 'Day 1: …' }", ck1: "checkpoint 6 saved" } },
+  { d: 1.2, lane: "g", mv: ["pg5", PURPLE] },
+  { d: 1.4, lane: "g", mv: ["pg6", GREEN] },
+  { d: 4.4, lane: "g", hot: ["g-res", "g-ck"], st: { go1: "Plan: CP Business Inn · total ₹29,900", go2: "✓ within budget, fixed by the loop", ck1: "6 checkpoints: resume or rewind any time" },
+    cap: "Result: ₹29,900, within budget. The graph fixed its own mistake, and every step was saved." },
+  // ----- Compare -----
+  { d: 7.0, lane: "both", hot: ["cmp", "c-out", "g-res"],
+    cap: "LangChain = building blocks in a line. LangGraph = those blocks in a graph with State, loops and decisions. Use them together." },
+];
+const STARTS = []; let acc = 0;
+S.forEach(s => { STARTS.push(acc); acc += s.d; });
+const TOTAL = acc;
+const HOTS = ["c-in", "c1", "c2", "c3", "c4", "c-out", "g-start", "g-f", "g-h", "g-b", "g-d", "g-i", "g-end", "g-res", "g-st", "g-ck", "cmp"];
+const ease = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+const stepAt = t => { let i = 0; while (i < S.length - 1 && t >= STARTS[i + 1]) i++; return i; };
+const stCol = s => s.includes("✓") ? GREEN : s.includes("✗") ? "#f87171" : "#fbbf24";
+
+function render(t) {
+  t = ((t % TOTAL) + TOTAL) % TOTAL;
+  const i = stepAt(t), step = S[i];
+  const p = Math.min(1, (t - STARTS[i]) / step.d);
+  const st = { ...DEFAULT }; let cap = "";
+  for (let k = 0; k <= i; k++) { Object.assign(st, S[k].st || {}); if (S[k].cap) cap = S[k].cap; }
+  $("caption").textContent = cap;
+  Object.entries(st).forEach(([id, v]) => { $(id).textContent = v; });
+  ["c1-s", "c2-s", "c3-s", "c4-s", "g-f-s", "g-h-s", "g-b-s", "g-i-s"].forEach(id => $(id).setAttribute("fill", stCol(st[id])));
+
+  $("lane-c").style.opacity = step.lane === "g" ? 0.35 : 1;
+  $("lane-g").style.opacity = step.lane === "c" ? 0.35 : 1;
+  $("c-ghost").classList.toggle("on", !!step.ghost || step.lane === "both" && i > 0);
+  const hot = step.hot || [];
+  HOTS.forEach(id => $(id).classList.toggle("hot", hot.includes(id)));
+
+  const g = $("dot0");
+  g.style.display = step.mv ? "" : "none";
+  if (step.mv) {
+    const path = $(step.mv[0]), len = path.getTotalLength(), s = ease(p) * len, head = path.getPointAtLength(s);
+    const hd = g.querySelector(".hd");
+    hd.setAttribute("cx", head.x); hd.setAttribute("cy", head.y); hd.setAttribute("fill", step.mv[1]);
+    g.querySelectorAll(".tr").forEach((c, k, all) => {
+      const q = path.getPointAtLength(Math.max(0, s - (all.length - k) * 14));
+      c.setAttribute("cx", q.x); c.setAttribute("cy", q.y); c.setAttribute("fill", "#ffffff");
+    });
+  }
+}
+
+// ---------- hover cards ----------
+const DETAILS = {
+  "c-in": ["Input", "LangChain", WHITE, "A chain starts with one input and passes it along.", 'trip_chain.invoke({"from_city": "Bengaluru",\n    "to_city": "Delhi", "days": 3, "budget": 35000})'],
+  "c1": ["find_flights", "a Runnable", BLUE, "Any Python function can become a chain step with RunnableLambda. It receives the previous output and returns the next input.",
+    'from langchain_core.runnables import RunnableLambda\n\nfind_flights = RunnableLambda(\n    lambda trip: {**trip, "flights": search_flights(...)})'],
+  "c2": ["pick_hotel", "a Runnable", BLUE, "Picks a hotel and passes the bigger dict to the next step.", 'pick_hotel = RunnableLambda(\n    lambda d: {**d, "hotel": best_rated(d["to_city"])})'],
+  "c3": ["check_budget", "a Runnable", "#f87171", "It can detect the problem, but a chain has no edge back. To retry you'd wrap the chain in your own while-loop.",
+    "# a chain step cannot say \"go back to pick_hotel\"\n# you would need:\nwhile over_budget(result):\n    result = trip_chain.invoke(...)"],
+  "c4": ["write_plan", "prompt | llm | parser", BLUE, "The classic LangChain pattern (LCEL): a prompt template, a chat model, and an output parser joined with pipes.",
+    'from langchain_core.prompts import ChatPromptTemplate\nfrom langchain_core.output_parsers import StrOutputParser\n\nprompt = ChatPromptTemplate.from_template(\n    "Write a day-by-day trip plan: {facts}")\nwrite_plan = prompt | llm | StrOutputParser()'],
+  "c-out": ["Output", "LangChain", BLUE, "Whatever the last step returns. Great for predictable pipelines: summarise, extract, translate, RAG question answering.",
+    "Plan: Connaught Grand · total ₹38,500\n(over budget: nothing could send it back)"],
+  "g-start": ["START", "LangGraph", WHITE, "The run begins here. The input becomes the first State.", 'graph.add_edge(START, "flights")'],
+  "g-f": ["flights node", "a node = a function", PURPLE, "Gets the whole State, returns only what it changed.", 'def flights(state):\n    return {"flights": {..., "total": 11500}}'],
+  "g-h": ["pick_hotel node", "runs twice", PURPLE, "On the second run it reads the feedback that the budget node wrote into the State.",
+    'def pick_hotel(state):\n    feedback = state.get("feedback", "")\n    ...\n    return {"hotel": {...}, "hotel_tries": tries}'],
+  "g-b": ["budget node", "writes feedback", PURPLE, "Checks the cost. If over budget, writes a feedback message into the State for pick_hotel.",
+    'return {"cost": cost, "within_budget": False,\n        "feedback": "...at most ₹8,750 per night."}'],
+  "g-d": ["Conditional edge", "the decision point", ORANGE, "A function reads the State and returns a label; the mapping turns the label into the next node. This is what makes loops possible.",
+    'graph.add_conditional_edges("budget", check_budget,\n    {"over_budget": "pick_hotel",\n     "within_budget": "itinerary"})'],
+  "g-i": ["itinerary node", "LangChain inside LangGraph", PURPLE, "Nodes can use LangChain parts. This node could run the same prompt | llm | parser chain.",
+    'def itinerary(state):\n    plan = write_plan.invoke({"facts": state})\n    return {"itinerary": plan}'],
+  "g-end": ["END", "LangGraph", WHITE, "The run stops when it reaches END; invoke() returns the final State.", 'graph.add_edge("itinerary", END)'],
+  "g-res": ["Output", "LangGraph", GREEN, "The final State, after the loop fixed the hotel choice.", "Plan: CP Business Inn · total ₹29,900 ✓\nhotel_tries: 2"],
+  "g-st": ["State", "shared memory", "#fbbf24", "One dict that every node reads and writes. This is how nodes pass information, including the feedback that drives the loop.",
+    "class TripState(TypedDict, total=False):\n    flights: dict; hotel: dict; hotel_tries: int\n    cost: dict; within_budget: bool\n    feedback: str; itinerary: str"],
+  "g-ck": ["Checkpointer", "persistence", GREEN, "Saves the State after every step under a thread_id. You can resume after a crash, rewind, keep chat memory, or pause for a human to approve.",
+    'from langgraph.checkpoint.memory import MemorySaver\napp = graph.compile(checkpointer=MemorySaver())\napp.invoke(trip, {"configurable": {"thread_id": "1"}})'],
+};
+const card = $("card");
+let hovering = false;
+function placeCard(e) {
+  const w = card.offsetWidth;
+  let x = e.clientX + 24;
+  if (x + w + 10 > innerWidth) x = e.clientX - 24 - w;
+  if (x < 10) x = Math.min(10, innerWidth - w - 10);
+  const y = Math.max(10, Math.min(e.clientY - 40, innerHeight - card.offsetHeight - 10));
+  card.style.left = x + "px"; card.style.top = y + "px";
+}
+Object.entries(DETAILS).forEach(([id, d]) => {
+  const g = $(id);
+  g.addEventListener("mouseenter", e => {
+    hovering = true; g.classList.add("hover");
+    $("c-title").textContent = d[0]; $("c-title").style.color = d[2];
+    $("c-sec").textContent = d[1]; $("c-what").textContent = d[3]; $("card-code").textContent = d[4];
+    card.style.borderColor = d[2]; card.style.display = "block"; placeCard(e);
+  });
+  g.addEventListener("mousemove", placeCard);
+  g.addEventListener("mouseleave", () => { hovering = false; g.classList.remove("hover"); card.style.display = "none"; });
+});
+
+// ---------- play ----------
+const params = new URLSearchParams(location.search);
+if (params.has("t")) {
+  document.body.classList.add("frame");
+  render(parseFloat(params.get("t")));
+} else {
+  let paused = false, clock = 0, last = performance.now();
+  document.addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; e.preventDefault(); }
+    const i = stepAt(((clock % TOTAL) + TOTAL) % TOTAL), base = Math.floor(clock / TOTAL) * TOTAL;
+    if (e.code === "ArrowRight") clock = base + (i + 1 < S.length ? STARTS[i + 1] : TOTAL);
+    if (e.code === "ArrowLeft")  clock = base + STARTS[Math.max(0, i - 1)];
+  });
+  document.body.addEventListener("click", () => { paused = !paused; });
+  (function loop(now) {
+    if (!paused && !hovering) clock += (now - last) / 1000;
+    last = now;
+    render(clock);
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+window.TOTAL = TOTAL; window.STARTS = STARTS;
+</script>
+</body>
+</html>
