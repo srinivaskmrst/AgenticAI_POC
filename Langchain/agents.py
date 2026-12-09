@@ -30,7 +30,7 @@ flight_agent = create_agent(
 
 hotel_agent = create_agent(
     model=llm,
-    tools=[search_hotels],
+    tools=[search_hotels,search_flights],
     system_prompt="You are the Hotel agent for a business traveller. Find hotels with search_hotels. "
                   "Pick the best-rated hotel close to the office that keeps the trip within budget "
                   "(the flight cost is given to you). Answer with the hotel name and price per night. "
